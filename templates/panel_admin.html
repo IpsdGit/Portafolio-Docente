@@ -154,7 +154,7 @@
           <label class="form-label-pro" style="font-size:0.75rem;">Buscar Docente</label>
           <input type="text" name="docente" value="{{ filtro_docente }}" class="form-control-pro" placeholder="Nombre..." style="padding:0.3rem 0.5rem; font-size:0.85rem; width:200px;">
         </div>
-        <button type="submit" class="btn-primary-pro" style="padding:0.3rem 1rem; font-size:0.85rem;">Aplicar</button>
+        <button type="submit" class="btn-primary-pro" style="padding:0.35rem 1rem; font-size:0.85rem; margin-top:0;">Aplicar</button>
       </form>
     </div>
 
@@ -164,8 +164,8 @@
         <div class="accordion-item" style="border:none; border-bottom:1px solid var(--borde); border-radius:0;">
           <h2 class="accordion-header" id="heading{{ docente.usuario_id }}">
             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ docente.usuario_id }}" aria-expanded="false" aria-controls="collapse{{ docente.usuario_id }}" style="background: white; color: var(--azul-oscuro); font-weight: 700; box-shadow: none; padding: 1rem 1.25rem;">
-              <div class="d-flex w-100 justify-content-between align-items-center me-3">
-                <div class="d-flex align-items-center gap-2">
+              <div class="d-flex w-100 justify-content-between align-items-center flex-wrap gap-2 me-3">
+                <div class="d-flex align-items-center flex-wrap gap-2">
                   {% if docente.foto_url %}
                   <img src="{{ docente.foto_url }}" alt="Foto de {{ docente.nombre_docente }}" style="width:32px; height:32px; border-radius:50%; object-fit:cover; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
                   {% else %}
@@ -175,15 +175,15 @@
                   {% if docente.nombre_carrera %}
                   <span class="badge rounded-pill" style="background:#F1F5F9; color:#475569; border:1px solid #E2E8F0; font-size:0.7rem; font-weight:600;">{{ docente.nombre_carrera }}</span>
                   {% endif %}
-                  <a href="{{ url_for('expediente_docente', docente_id=docente.usuario_id) }}" class="btn-icon azul ms-2" style="width:26px; height:26px; font-size:.8rem; text-decoration:none;" title="Ver Expediente Completo">
+                  <a href="{{ url_for('expediente_docente', docente_id=docente.usuario_id) }}" class="btn-icon azul ms-1" style="width:26px; height:26px; font-size:.8rem; text-decoration:none;" title="Ver Expediente Completo">
                     <i class="bi bi-box-arrow-up-right"></i>
                   </a>
                 </div>
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center flex-wrap gap-2">
                   <span class="badge bg-light text-dark border p-2" style="font-weight: 600;"><i class="bi bi-award me-1"></i>{{ docente.total_docs }} Certificados</span>
                   <span class="badge bg-light text-dark border p-2" style="font-weight: 600;"><i class="bi bi-journal-bookmark me-1"></i>{{ docente.clases|length }} Carga Académica</span>
                   {% if docente.pendientes > 0 %}
-                  <span class="badge bg-danger p-2" style="font-weight: 600; display:flex; align-items:center; gap:0.3rem;"><i class="bi bi-bell-fill"></i>{{ docente.pendientes }} Nuevos</span>
+                  <span class="badge bg-danger p-2" style="font-weight: 600; display:inline-flex; align-items:center; gap:0.3rem;"><i class="bi bi-bell-fill"></i>{{ docente.pendientes }} Nuevos</span>
                   {% endif %}
                 </div>
               </div>
@@ -398,8 +398,20 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
   document.addEventListener('DOMContentLoaded', function() {
-    const esOscuro = document.documentElement.getAttribute('data-theme') === 'dark';
-    const colorTextoGrafico = esOscuro ? '#E2E8F0' : '#334155';
+    let chartTiposInst = null;
+    let chartDocentesInst = null;
+
+    function obtenerColoresTema() {
+      const esOscuro = document.documentElement.getAttribute('data-theme') === 'dark';
+      return {
+        esOscuro: esOscuro,
+        texto: esOscuro ? '#E2E8F0' : '#334155',
+        bordeDona: esOscuro ? '#0C213E' : '#ffffff',
+        barra: esOscuro ? '#38BDF8' : '#0284C7'
+      };
+    }
+
+    const paletaIni = obtenerColoresTema();
 
     // Llamar a nuestra API interna en Flask respetando el filtro de carrera
     fetch("{{ url_for('estadisticas_json', carrera=filtro_carrera) }}")
@@ -409,25 +421,24 @@
         // 1. Gráfico de Tipos de Formación (Dona)
         if(data.por_tipo && data.por_tipo.length > 0) {
             const ctxTipos = document.getElementById('chartTipos').getContext('2d');
-            new Chart(ctxTipos, {
+            chartTiposInst = new Chart(ctxTipos, {
               type: 'doughnut',
               data: {
                 labels: data.por_tipo.map(item => item.tipo_formacion),
                 datasets: [{
                   data: data.por_tipo.map(item => item.total_horas),
-                  // Paleta de colores atractiva
                   backgroundColor: ['#FBBF24', '#38BDF8', '#10B981', '#818CF8', '#F472B6', '#A78BFA'],
                   borderWidth: 2,
-                  borderColor: esOscuro ? '#0C213E' : '#ffffff'
+                  borderColor: paletaIni.bordeDona
                 }]
               },
               options: {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                  legend: { position: 'right', labels: { boxWidth: 12, color: colorTextoGrafico, font: {size: 11} } }
+                  legend: { position: 'right', labels: { boxWidth: 12, color: paletaIni.texto, font: {size: 11} } }
                 },
-                cutout: '65%' // Hace la dona más delgada
+                cutout: '65%'
               }
             });
         } else {
@@ -437,28 +448,28 @@
         // 2. Gráfico de Top Docentes (Barras Horizontales)
         if(data.por_docente && data.por_docente.length > 0) {
             const ctxDocentes = document.getElementById('chartDocentes').getContext('2d');
-            new Chart(ctxDocentes, {
+            chartDocentesInst = new Chart(ctxDocentes, {
               type: 'bar',
               data: {
                 labels: data.por_docente.map(item => item.nombre),
                 datasets: [{
                   label: 'Horas Validadas',
                   data: data.por_docente.map(item => item.horas),
-                  backgroundColor: esOscuro ? '#38BDF8' : '#0284C7',
+                  backgroundColor: paletaIni.barra,
                   borderRadius: 4,
                   barThickness: 20
                 }]
               },
               options: {
-                indexAxis: 'y', // Lo convierte en gráfico de barras horizontales
+                indexAxis: 'y',
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                  legend: { display: false } // Ocultamos la leyenda
+                  legend: { display: false }
                 },
                 scales: {
-                  x: { grid: { display: false }, beginAtZero: true, ticks: { color: colorTextoGrafico } },
-                  y: { grid: { display: false }, ticks: { color: colorTextoGrafico, font: {size: 11} } }
+                  x: { grid: { display: false }, beginAtZero: true, ticks: { color: paletaIni.texto } },
+                  y: { grid: { display: false }, ticks: { color: paletaIni.texto, font: {size: 11} } }
                 }
               }
             });
@@ -467,6 +478,22 @@
         }
       })
       .catch(error => console.error("Error cargando estadísticas:", error));
+
+    // Actualizar colores de gráficos instantáneamente al alternar modo Claro / Oscuro
+    window.addEventListener('unah-theme-change', function() {
+      const paleta = obtenerColoresTema();
+      if (chartTiposInst) {
+        chartTiposInst.data.datasets[0].borderColor = paleta.bordeDona;
+        chartTiposInst.options.plugins.legend.labels.color = paleta.texto;
+        chartTiposInst.update();
+      }
+      if (chartDocentesInst) {
+        chartDocentesInst.data.datasets[0].backgroundColor = paleta.barra;
+        chartDocentesInst.options.scales.x.ticks.color = paleta.texto;
+        chartDocentesInst.options.scales.y.ticks.color = paleta.texto;
+        chartDocentesInst.update();
+      }
+    });
   });
 </script>
 {% endblock %}

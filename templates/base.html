@@ -42,6 +42,7 @@
     document.documentElement.setAttribute('data-theme', nuevo);
     localStorage.setItem('unah_theme', nuevo);
     actualizarIconosTema(nuevo);
+    window.dispatchEvent(new CustomEvent('unah-theme-change', { detail: { theme: nuevo } }));
   }
   document.addEventListener('DOMContentLoaded', function() {
     actualizarIconosTema(document.documentElement.getAttribute('data-theme') || 'light');

@@ -91,31 +91,27 @@
   </div>
 
   <!-- Tabs -->
-  <ul class="nav nav-tabs mb-0 flex-wrap" id="userTabs" style="border-bottom: 2px solid var(--borde);">
+  <ul class="nav nav-tabs mb-0 flex-wrap" id="userTabs">
     <li class="nav-item">
-      <a class="nav-link active" id="tab-docentes" data-bs-toggle="tab" href="#panelDocentes"
-         style="font-weight: 600; color: var(--azul-oscuro); border: none; border-bottom: 3px solid var(--azul-claro); background: white; border-radius: 8px 8px 0 0;">
+      <a class="nav-link active" id="tab-docentes" data-bs-toggle="tab" href="#panelDocentes">
         <i class="bi bi-person-lines-fill me-2"></i>Docentes
         <span class="badge rounded-pill ms-1" style="background: #EFF6FF; color: #2563EB; font-size: 0.7rem;">{{ docentes|length }}</span>
       </a>
     </li>
-    <li class="nav-item ms-2">
-      <a class="nav-link" id="tab-admins" data-bs-toggle="tab" href="#panelAdmins"
-         style="font-weight: 600; color: #64748B; border: none; border-bottom: 3px solid transparent; border-radius: 8px 8px 0 0;">
+    <li class="nav-item">
+      <a class="nav-link" id="tab-admins" data-bs-toggle="tab" href="#panelAdmins">
         <i class="bi bi-shield-fill-check me-2"></i>Administradores
         <span class="badge rounded-pill ms-1" style="background: #FFFBEB; color: #B45309; font-size: 0.7rem;">{{ admins|length }}</span>
       </a>
     </li>
-    <li class="nav-item ms-2">
-      <a class="nav-link" id="tab-carreras" data-bs-toggle="tab" href="#panelCarreras"
-         style="font-weight: 600; color: #64748B; border: none; border-bottom: 3px solid transparent; border-radius: 8px 8px 0 0;">
+    <li class="nav-item">
+      <a class="nav-link" id="tab-carreras" data-bs-toggle="tab" href="#panelCarreras">
         <i class="bi bi-diagram-3-fill me-2"></i>Carreras y Bloques
         <span class="badge rounded-pill ms-1" style="background: #F5F3FF; color: #6D28D9; font-size: 0.7rem;">{{ carreras|length }}</span>
       </a>
     </li>
-    <li class="nav-item ms-2">
-      <a class="nav-link" id="tab-catalogo" data-bs-toggle="tab" href="#panelCatalogo"
-         style="font-weight: 600; color: #64748B; border: none; border-bottom: 3px solid transparent; border-radius: 8px 8px 0 0;">
+    <li class="nav-item">
+      <a class="nav-link" id="tab-catalogo" data-bs-toggle="tab" href="#panelCatalogo">
         <i class="bi bi-list-check me-2"></i>Catálogo de Evidencias
         <span class="badge rounded-pill ms-1" style="background: #ECFDF5; color: #047857; font-size: 0.7rem;">{{ catalogo_evidencias|length }}</span>
       </a>
@@ -336,7 +332,7 @@
           <div class="row g-3">
             {% for c in carreras %}
             <div class="col-md-6 col-xl-4">
-              <div class="p-3 bg-white rounded-3 border h-100 d-flex flex-column" style="border-top: 4px solid var(--azul-oscuro) !important;">
+              <div class="p-3 bg-white rounded-3 border h-100 d-flex flex-column carrera-bloque-card">
                 <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                   <div>
                     <h6 style="margin:0; font-weight: 800; color: var(--azul-oscuro);">{{ c.nombre }}</h6>

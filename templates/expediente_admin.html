@@ -83,6 +83,10 @@
     <div class="brand-sub">Monitoreo y Reclasificación · UNAH</div>
   </div>
   <div class="d-flex align-items-center gap-2 flex-wrap">
+    <button type="button" class="theme-toggle-nav" onclick="toggleTheme()" title="Cambiar tema claro / oscuro">
+      <i class="bi bi-moon-stars-fill" data-theme-icon></i>
+      <span class="d-none d-sm-inline" data-theme-label>Oscuro</span>
+    </button>
     <button id="btn-descargar-pdf" onclick="generarPDF()" class="btn-export" style="background: white; color: var(--azul-oscuro); border: none; font-size: 0.84rem; font-weight: 700; padding: 0.42rem 1rem;">
       <i class="bi bi-filetype-pdf me-1" style="color: #DC2626; font-size: 1.05rem;"></i> Descargar PDF
     </button>
@@ -115,8 +119,8 @@
   {% endwith %}
 
   <div class="card-pro fade-in-up mb-4" style="border-top: 4px solid var(--dorado); box-shadow: none; border: 1px solid var(--borde);">
-    <div class="card-pro-body d-flex justify-content-between align-items-start">
-      <div class="d-flex gap-4 align-items-center">
+    <div class="card-pro-body d-flex justify-content-between align-items-start flex-wrap gap-3">
+      <div class="d-flex gap-4 align-items-center flex-wrap">
         {% if docente.foto_url %}
           <img src="{{ docente.foto_url }}" alt="Foto de perfil" style="width: 100px; height: 100px; object-fit: cover; border-radius: 50%; border: 3px solid #E2E8F0;">
         {% else %}
@@ -288,7 +292,7 @@
           
           <h2 class="accordion-header" id="heading{{ clase.id }}">
             <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ clase.id }}" style="background-color: white; padding: 1.2rem;">
-              <div class="d-flex justify-content-between align-items-center w-100 me-3">
+              <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 w-100 me-3">
                 <div>
                   <h6 style="margin:0; font-weight: 800; color: var(--azul-oscuro);">
                     <span class="badge me-1" style="background:#F1F5F9; color:var(--azul-oscuro); border:1px solid #CBD5E1; font-size:.66rem; font-weight:700;">ID #{{ '%04d' | format(clase.id) }}</span>
@@ -862,22 +866,5 @@
       .then(restaurarVista)
       .catch(restaurarVista);
   }
-
-  // Lógica para cambiar el color de las pestañas activas
-  document.addEventListener("DOMContentLoaded", function() {
-    const tabBtns = document.querySelectorAll('#adminTabs .nav-link');
-    tabBtns.forEach(btn => {
-      btn.addEventListener('click', function() {
-        tabBtns.forEach(b => {
-          b.style.color = 'var(--texto-suave)';
-        });
-        if(this.id === 'asignaturas-tab') {
-            this.style.color = '#1E3A8A';
-        } else {
-            this.style.color = '#92400E';
-        }
-      });
-    });
-  });
 </script>
 {% endblock %}
