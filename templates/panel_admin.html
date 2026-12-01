@@ -398,6 +398,9 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
   document.addEventListener('DOMContentLoaded', function() {
+    const esOscuro = document.documentElement.getAttribute('data-theme') === 'dark';
+    const colorTextoGrafico = esOscuro ? '#E2E8F0' : '#334155';
+
     // Llamar a nuestra API interna en Flask respetando el filtro de carrera
     fetch("{{ url_for('estadisticas_json', carrera=filtro_carrera) }}")
       .then(response => response.json())
@@ -415,14 +418,14 @@
                   // Paleta de colores atractiva
                   backgroundColor: ['#FBBF24', '#38BDF8', '#10B981', '#818CF8', '#F472B6', '#A78BFA'],
                   borderWidth: 2,
-                  borderColor: '#ffffff'
+                  borderColor: esOscuro ? '#0C213E' : '#ffffff'
                 }]
               },
               options: {
                 responsive: true,
                 maintainAspectRatio: false,
                 plugins: {
-                  legend: { position: 'right', labels: { boxWidth: 12, font: {size: 11} } }
+                  legend: { position: 'right', labels: { boxWidth: 12, color: colorTextoGrafico, font: {size: 11} } }
                 },
                 cutout: '65%' // Hace la dona más delgada
               }
@@ -441,7 +444,7 @@
                 datasets: [{
                   label: 'Horas Validadas',
                   data: data.por_docente.map(item => item.horas),
-                  backgroundColor: '#0284C7', // Azul UNAH claro
+                  backgroundColor: esOscuro ? '#38BDF8' : '#0284C7',
                   borderRadius: 4,
                   barThickness: 20
                 }]
@@ -454,8 +457,8 @@
                   legend: { display: false } // Ocultamos la leyenda
                 },
                 scales: {
-                  x: { grid: { display: false }, beginAtZero: true },
-                  y: { grid: { display: false }, ticks: { font: {size: 11} } }
+                  x: { grid: { display: false }, beginAtZero: true, ticks: { color: colorTextoGrafico } },
+                  y: { grid: { display: false }, ticks: { color: colorTextoGrafico, font: {size: 11} } }
                 }
               }
             });
