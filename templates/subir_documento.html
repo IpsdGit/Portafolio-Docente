@@ -87,32 +87,38 @@
     {% endfor %}
   {% endwith %}
 
-  <div class="d-flex justify-content-between align-items-center mb-4">
-    <div>
-      <h3 style="color: var(--azul-oscuro); font-weight: 800; margin-bottom: 0.2rem;"><i class="bi bi-award-fill me-2" style="color:var(--dorado);"></i>Mis Certificados</h3>
-      <p class="text-muted" style="font-size: 0.9rem; margin: 0;">Gestiona tus diplomas y horas de formación docente</p>
+  <div class="sgi-page-banner fade-in-up">
+    <div class="sgi-page-banner-bg"></div>
+    <div class="sgi-page-banner-inner">
+      <div>
+        <div class="mb-2">
+          <span class="sgi-banner-pill gold"><i class="bi bi-patch-check-fill"></i>Formación Continua · UNAH</span>
+        </div>
+        <h3><i class="bi bi-award-fill me-2" style="color:var(--dorado);"></i>Mis Certificados</h3>
+        <p>Gestiona tus diplomas, talleres, diplomados y horas validadas de formación docente.</p>
+      </div>
+      <button class="sgi-banner-btn-primary" data-bs-toggle="modal" data-bs-target="#modalSubir">
+        <i class="bi bi-cloud-arrow-up-fill"></i> Subir Certificado
+      </button>
     </div>
-    <button class="btn-primary-pro" data-bs-toggle="modal" data-bs-target="#modalSubir" style="width: auto;">
-      <i class="bi bi-cloud-arrow-up-fill me-1"></i> Subir Certificado
-    </button>
   </div>
 
   {% if stats %}
   <div class="kpi-grid fade-in-up delay-1 mb-4">
     <div class="kpi-card" style="--kpi-color:#2563EB">
-      <div class="kpi-icon">📄</div>
+      <div class="kpi-icon"><i class="bi bi-file-earmark-text-fill"></i></div>
       <div class="kpi-info"><h3>{{ stats.total }}</h3><p>Total Subidos</p></div>
     </div>
     <div class="kpi-card" style="--kpi-color:#16A34A">
-      <div class="kpi-icon">✅</div>
+      <div class="kpi-icon"><i class="bi bi-check-circle-fill"></i></div>
       <div class="kpi-info"><h3>{{ stats.aprobados }}</h3><p>Aprobados</p></div>
     </div>
     <div class="kpi-card" style="--kpi-color:#D97706">
-      <div class="kpi-icon">⏳</div>
+      <div class="kpi-icon"><i class="bi bi-hourglass-split"></i></div>
       <div class="kpi-info"><h3>{{ stats.pendientes }}</h3><p>Pendientes</p></div>
     </div>
     <div class="kpi-card" style="--kpi-color:#7C3AED">
-      <div class="kpi-icon">🕐</div>
+      <div class="kpi-icon"><i class="bi bi-clock-history"></i></div>
       <div class="kpi-info"><h3>{{ stats.horas_aprobadas }}<span style="font-size:1rem;font-weight:500"> h</span></h3><p>Horas Validadas</p></div>
     </div>
   </div>

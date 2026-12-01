@@ -87,16 +87,21 @@
     {% endfor %}
   {% endwith %}
 
-  <div class="d-flex justify-content-between align-items-center mb-4 fade-in-up flex-wrap gap-2" style="position: relative; z-index: 50;">
-    <div>
-      <h3 style="color: var(--azul-oscuro); font-weight: 800; margin-bottom: 0.2rem;"><i class="bi bi-folder2-open me-2" style="color:var(--dorado);"></i>Carga Académica</h3>
-      <p class="text-muted" style="font-size: 0.9rem; margin: 0;">Gestiona tus evidencias de docencia, investigación, vinculación y desarrollo curricular.</p>
-    </div>
-    <div class="dropdown">
-      <button class="btn-primary-pro dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="width: auto; padding: 0.55rem 1.25rem; font-size: 0.9rem; margin-top: 0;">
-        <i class="bi bi-plus-lg me-1"></i> Carga Académica
-      </button>
-      <ul class="dropdown-menu dropdown-menu-end shadow-lg border p-2" style="border-radius: 14px; min-width: 265px; z-index: 1060; background: #FFFFFF; border-color: var(--borde) !important;">
+  <div class="sgi-page-banner fade-in-up" style="z-index: 50;">
+    <div class="sgi-page-banner-bg"></div>
+    <div class="sgi-page-banner-inner">
+      <div>
+        <div class="mb-2">
+          <span class="sgi-banner-pill gold"><i class="bi bi-mortarboard-fill"></i>Portafolio Docente · UNAH</span>
+        </div>
+        <h3><i class="bi bi-folder2-open me-2" style="color:var(--dorado);"></i>Carga Académica</h3>
+        <p>Gestiona tus evidencias de docencia, investigación, vinculación y desarrollo curricular.</p>
+      </div>
+      <div class="dropdown">
+        <button class="sgi-banner-btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="bi bi-plus-lg"></i> Carga Académica
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end shadow-lg border p-2" style="border-radius: 14px; min-width: 265px; z-index: 1060; background: #FFFFFF; border-color: var(--borde) !important;">
         <li class="px-2 py-1"><small class="text-muted fw-bold" style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em;">Selecciona la categoría</small></li>
         <li>
           <a class="dropdown-item rounded-2 py-2 d-flex align-items-center gap-2" href="#" onclick="abrirModalNuevaAsignacion('Clase'); return false;">
@@ -130,6 +135,7 @@
           </a>
         </li>
       </ul>
+      </div>
     </div>
   </div>
 
@@ -180,7 +186,7 @@
     <div class="col-md-6 col-lg-4 col-xl-3 fade-in-up delay-1 clase-item" data-id="{{ clase.id }}" data-folio="id #{{ folio_item }} #{{ clase.id }} {{ folio_item }}" data-nombre="{{ clase.nombre_espacio }}" data-codigo="{{ clase.codigo or '' }}" data-seccion="{{ clase.seccion or '' }}" data-periodo="{{ clase.periodo }}" data-categoria="{{ cat_item }}">
       <a href="{{ url_for('detalle_clase', clase_id=clase.id) }}" style="text-decoration: none; color: inherit; display: block;">
         
-        <div class="card-pro" style="background: white; border-radius: 10px; border: 1px solid #E2E8F0; border-top: 4px solid {% if cat_item == 'Investigación' %}#7C3AED{% elif cat_item == 'Vinculación' %}#059669{% elif cat_item == 'Desarrollo Curricular' %}#D97706{% elif cat_item == 'Otra' %}#475569{% else %}var(--azul-claro){% endif %}; position: relative; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.03); transition: transform 0.2s, box-shadow 0.2s;" onmouseover="this.style.transform='translateY(-3px)'; this.style.boxShadow='0 8px 12px -3px rgba(0,0,0,0.08)';" onmouseout="this.style.transform='none'; this.style.boxShadow='0 2px 4px rgba(0,0,0,0.03)';">
+        <div class="sgi-carga-card" style="--card-accent: {% if cat_item == 'Investigación' %}#7C3AED{% elif cat_item == 'Vinculación' %}#059669{% elif cat_item == 'Desarrollo Curricular' %}#D97706{% elif cat_item == 'Otra' %}#475569{% else %}var(--azul-claro){% endif %};">
           
           {% if clase.notificaciones_nuevas > 0 %}
           <div class="position-absolute" style="top: 8px; right: 8px; z-index: 10;">
@@ -193,7 +199,7 @@
           </div>
           {% endif %}
 
-          <div style="position: absolute; right: -5px; bottom: -10px; font-size: 6rem; font-weight: 800; color: #F8FAFC; line-height: 1; z-index: 0; pointer-events: none; user-select: none;">
+          <div class="sgi-carga-watermark">
             {{ clase.nombre_espacio[0]|upper }}
           </div>
 

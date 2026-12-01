@@ -100,35 +100,28 @@
   {% set tipos_completados = evidencias_por_tipo | length if evidencias_por_tipo else 0 %}
   {% set porcentaje = (tipos_completados / total_tipos * 100) | round if total_tipos > 0 else 0 %}
 
-  <div class="card-pro mb-4 fade-in-up delay-1">
-    <div class="card-pro-body d-flex flex-wrap justify-content-between align-items-start gap-3">
+  <div class="sgi-page-banner fade-in-up delay-1">
+    <div class="sgi-page-banner-bg"></div>
+    <div class="sgi-page-banner-inner">
       <div>
         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-          <span class="badge px-2 py-1" style="background: #F1F5F9; color: var(--azul-oscuro); border: 1px solid #CBD5E1; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.02em;">
-            ID #{{ folio_actual }}
-          </span>
-          <span class="badge rounded-pill px-2 py-1" style="background: {% if cat_actual == 'Investigación' %}#F5F3FF; color: #6D28D9; border: 1px solid #DDD6FE{% elif cat_actual == 'Vinculación' %}#ECFDF5; color: #047857; border: 1px solid #A7F3D0{% elif cat_actual == 'Desarrollo Curricular' %}#FFFBEB; color: #B45309; border: 1px solid #FDE68A{% elif cat_actual == 'Otra' %}#F1F5F9; color: #334155; border: 1px solid #CBD5E1{% else %}#EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE{% endif %}; font-size: 0.75rem; font-weight: 700;">
-            {{ cat_actual }}
-          </span>
-          <h3 style="color: var(--azul-oscuro); font-weight: 800; margin: 0;">{{ clase.nombre_espacio }}</h3>
-          <span class="badge bg-light text-secondary border px-2 py-1" style="font-size: 0.8rem;">{{ clase.codigo or 'S/C' }}</span>
-          {% if clase.seccion %}
-          <span class="badge px-2 py-1" style="background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; font-size: 0.78rem; font-weight: 800;">
-            <i class="bi bi-clock-fill me-1"></i>Sección: {{ clase.seccion }}
-          </span>
-          {% endif %}
+          <span class="sgi-banner-pill">ID #{{ folio_actual }}</span>
+          <span class="sgi-banner-pill gold">{{ cat_actual }}</span>
+          {% if clase.codigo %}<span class="sgi-banner-pill">{{ clase.codigo }}</span>{% endif %}
+          {% if clase.seccion %}<span class="sgi-banner-pill gold"><i class="bi bi-clock-fill"></i>Sec. {{ clase.seccion }}</span>{% endif %}
         </div>
-        <div class="text-muted d-flex flex-wrap gap-3" style="font-size: 0.9rem;">
-          <span><i class="bi bi-calendar3 me-1"></i>Periodo: {{ clase.periodo }}</span>
-          {% if clase.seccion %}<span>| <i class="bi bi-clock me-1"></i>Sección / Horario: <strong>{{ clase.seccion }}</strong></span>{% endif %}
+        <h3>{{ clase.nombre_espacio }}</h3>
+        <div class="sgi-banner-meta d-flex flex-wrap gap-3">
+          <span><i class="bi bi-calendar3 me-1"></i>Período: {{ clase.periodo }}</span>
+          {% if clase.seccion %}<span>| <i class="bi bi-clock me-1"></i>Sección: <strong>{{ clase.seccion }}</strong></span>{% endif %}
           {% if clase.modalidad %}<span>| <i class="bi bi-display me-1"></i>{{ clase.modalidad }}</span>{% endif %}
           {% if clase.naturaleza %}<span>| <i class="bi bi-book me-1"></i>{{ clase.naturaleza }}</span>{% endif %}
-          {% if clase.uv_ca %}<span>| <i class="bi bi-circle-fill me-1" style="font-size: 0.4rem; vertical-align: middle;"></i>{{ clase.uv_ca }} UV</span>{% endif %}
+          {% if clase.uv_ca %}<span>| {{ clase.uv_ca }} UV</span>{% endif %}
         </div>
       </div>
       <div class="d-flex gap-2 flex-wrap">
-        <button class="btn-export" style="background: white; border: 1px solid var(--borde); color: var(--texto-suave); font-weight: 600;" data-bs-toggle="modal" data-bs-target="#modalEditarClase">
-          <i class="bi bi-pencil-square me-1"></i> Editar
+        <button class="sgi-banner-btn-glass" data-bs-toggle="modal" data-bs-target="#modalEditarClase">
+          <i class="bi bi-pencil-square"></i> Editar
         </button>
       </div>
     </div>
@@ -182,7 +175,7 @@
         <div class="col-sm-6 col-md-4 col-xl-3">
           
           {% if evidencias_por_tipo and tipo in evidencias_por_tipo %}
-          <div class="card-pro h-100 d-flex flex-column" style="border: 2px solid var(--exito); background: #F0FDF4; box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.1); transition: transform 0.2s;" onmouseover="this.style.transform='translateY(-3px)';" onmouseout="this.style.transform='none';">
+          <div class="ev-card-done h-100 d-flex flex-column">
             <div class="card-pro-body d-flex flex-column flex-grow-1 p-3">
               <div class="text-center mb-3">
                 <i class="bi bi-check-circle-fill text-success" style="font-size: 2.2rem;"></i>
@@ -191,7 +184,7 @@
               
               <div class="d-flex flex-column gap-2 mt-auto">
                 {% for ev in evidencias_por_tipo[tipo] %}
-                  <div id="evidencia-{{ ev.id }}" class="d-flex flex-column p-2 rounded" style="background: white; border: 1px solid #A7F3D0; box-shadow: 0 1px 2px rgba(0,0,0,0.05); scroll-margin-top: 100px;">
+                  <div id="evidencia-{{ ev.id }}" class="ev-item-row d-flex flex-column p-2" style="scroll-margin-top: 100px;">
                     <div class="d-flex justify-content-between align-items-center">
                       <div style="font-size: 0.7rem; color: #064E3B; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 120px;" title="{{ ev.nombre }}">{{ ev.nombre }}</div>
                       <div class="d-flex gap-1">
@@ -229,7 +222,7 @@
           </div>
 
           {% else %}
-          <div class="card-pro h-100 d-flex flex-column" style="border: 2px dashed #CBD5E1; background: #F8FAFC; transition: background 0.2s;" onmouseover="this.style.background='white';" onmouseout="this.style.background='#F8FAFC';">
+          <div class="ev-card-pending h-100 d-flex flex-column">
             <div class="card-pro-body text-center d-flex flex-column justify-content-center flex-grow-1 p-3">
               <i class="bi bi-folder-x" style="font-size: 2.2rem; color: #94A3B8;"></i>
               <h6 style="font-size: 0.85rem; color: var(--azul-oscuro); font-weight: 700; margin-top: 0.5rem; margin-bottom: 0.5rem;">{{ tipo }}</h6>

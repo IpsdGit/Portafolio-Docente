@@ -102,14 +102,14 @@ h1, h2, h3, h4, h5, h6, .brand-text, .clase-titulo, .kpi-info h3 {
   transform: translateY(-1px);
 }
 
-/* ── Sub-navegación moderna (Pills) ───────────────── */
+/* ── Sub-navegación moderna estilo SGI (Glass Pills) ─ */
 .subnav-institucional {
-  background: rgba(255, 255, 255, 0.86);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: linear-gradient(90deg, rgba(4, 21, 46, 0.96) 0%, rgba(10, 46, 99, 0.95) 55%, rgba(16, 66, 138, 0.93) 100%);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   padding: .65rem 2rem;
-  border-bottom: 1px solid var(--borde);
-  box-shadow: 0 2px 10px rgba(10, 36, 99, 0.03);
+  border-bottom: 1px solid rgba(147, 197, 253, 0.18);
+  box-shadow: 0 8px 24px rgba(4, 21, 46, 0.18);
   margin-bottom: 1.75rem;
   position: sticky;
   top: 0;
@@ -117,32 +117,35 @@ h1, h2, h3, h4, h5, h6, .brand-text, .clase-titulo, .kpi-info h3 {
 }
 .subnav-links {
   display: flex;
-  gap: .5rem;
+  gap: .55rem;
   flex-wrap: wrap;
 }
 .subnav-link {
   text-decoration: none;
-  padding: .5rem 1rem;
+  padding: .48rem 1.05rem;
   font-weight: 600;
-  font-size: .875rem;
-  color: var(--texto-suave);
-  border-radius: 10px;
+  font-size: .86rem;
+  color: rgba(219, 234, 254, 0.8);
+  border-radius: 999px;
+  border: 1px solid transparent;
   transition: var(--transicion);
   display: inline-flex;
   align-items: center;
   gap: .45rem;
 }
 .subnav-link:hover {
-  color: var(--azul-oscuro);
-  background: rgba(10, 36, 99, 0.05);
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.16);
 }
 .subnav-link.active {
-  color: var(--azul-oscuro);
-  background: linear-gradient(135deg, rgba(255, 183, 3, 0.22), rgba(255, 183, 3, 0.1));
-  box-shadow: inset 0 0 0 1px rgba(255, 183, 3, 0.45);
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 183, 3, 0.55);
+  box-shadow: 0 4px 14px rgba(2, 10, 26, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 .subnav-link.active i {
-  color: #B45309;
+  color: var(--dorado);
 }
 
 /* ── Páginas de Auth (login / registro) ───────────── */
@@ -1517,8 +1520,284 @@ h1, h2, h3, h4, h5, h6, .brand-text, .clase-titulo, .kpi-info h3 {
   color: #FFFFFF !important;
 }
 
+/* ═══════════════════════════════════════════════════
+   COHESIÓN VISUAL SGI PARA PANTALLAS INTERNAS
+   ═══════════════════════════════════════════════════ */
+
+/* Hero Banner institucional para encabezados internos */
+.sgi-page-banner {
+  position: relative;
+  border-radius: 20px;
+  padding: 1.5rem 1.85rem;
+  margin-bottom: 1.5rem;
+  background: linear-gradient(135deg, #04152E 0%, #0A2E63 55%, #16529E 100%);
+  border: 1px solid rgba(147, 197, 253, 0.22);
+  box-shadow: 0 16px 36px -10px rgba(4, 21, 46, 0.34);
+  color: #FFFFFF;
+}
+.sgi-page-banner-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.sgi-page-banner-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url('../img/fondo_unah.jpg');
+  background-size: cover;
+  background-position: right 28%;
+  filter: grayscale(100%) contrast(1.1) brightness(0.9);
+  mix-blend-mode: luminosity;
+  opacity: 0.22;
+}
+.sgi-page-banner-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(4, 21, 46, 0.92) 0%, rgba(10, 46, 99, 0.68) 55%, rgba(22, 82, 158, 0.32) 100%),
+    radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+  background-size: 100% 100%, 26px 26px;
+}
+.sgi-page-banner-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.sgi-page-banner h3,
+.sgi-page-banner h4 {
+  color: #FFFFFF !important;
+  font-weight: 800;
+  margin-bottom: 0.25rem;
+}
+.sgi-page-banner p,
+.sgi-page-banner .sgi-banner-meta {
+  color: rgba(219, 234, 254, 0.85) !important;
+  font-size: 0.88rem;
+  margin: 0;
+}
+.sgi-banner-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.26rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  font-size: 0.74rem;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+}
+.sgi-banner-pill.gold {
+  background: rgba(255, 183, 3, 0.2);
+  border-color: rgba(255, 183, 3, 0.55);
+  color: #FFE082;
+}
+.sgi-banner-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.58rem 1.25rem;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #FFB703 0%, #F59E0B 100%);
+  color: #04152E;
+  border: none;
+  font-weight: 800;
+  font-size: 0.88rem;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(255, 183, 3, 0.32);
+  transition: var(--transicion);
+}
+.sgi-banner-btn-primary:hover {
+  background: linear-gradient(135deg, #FBBF24 0%, #FFB703 100%);
+  color: #04152E;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 24px rgba(255, 183, 3, 0.42);
+}
+.sgi-banner-btn-glass {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.52rem 1.1rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 0.84rem;
+  cursor: pointer;
+  text-decoration: none;
+  backdrop-filter: blur(10px);
+  transition: var(--transicion);
+}
+.sgi-banner-btn-glass:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.42);
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+/* Tarjetas de Carga Académica con estética SGI Glass */
+.sgi-carga-card {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 16px;
+  border: 1px solid rgba(14, 62, 130, 0.12);
+  border-top: 4px solid var(--card-accent, var(--azul-claro));
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 6px 20px -6px rgba(8, 39, 86, 0.1);
+  transition: var(--transicion);
+}
+.sgi-carga-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(29, 99, 184, 0.34);
+  box-shadow: 0 16px 32px -8px rgba(8, 39, 86, 0.18);
+}
+.sgi-carga-watermark {
+  position: absolute;
+  right: -6px;
+  bottom: -14px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 6rem;
+  font-weight: 800;
+  color: rgba(14, 62, 130, 0.045);
+  line-height: 1;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Tarjetas de Evidencias (Completada vs Pendiente) adaptables a Claro y Oscuro */
+.ev-card-done {
+  background: linear-gradient(160deg, rgba(240, 253, 244, 0.96) 0%, rgba(255, 255, 255, 0.96) 100%);
+  border: 1.5px solid rgba(22, 163, 74, 0.45);
+  border-radius: 16px;
+  box-shadow: 0 8px 22px -6px rgba(22, 163, 74, 0.14);
+  transition: var(--transicion);
+}
+.ev-card-done:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 28px -6px rgba(22, 163, 74, 0.22);
+}
+.ev-card-pending {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(10px);
+  border: 1.5px dashed rgba(14, 62, 130, 0.24);
+  border-radius: 16px;
+  transition: var(--transicion);
+}
+.ev-card-pending:hover {
+  background: rgba(255, 255, 255, 0.98);
+  border-color: rgba(29, 99, 184, 0.48);
+  transform: translateY(-2px);
+}
+.ev-item-row {
+  background: #FFFFFF;
+  border: 1px solid #BBF7D0;
+  border-radius: 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+/* Botones de pestañas pills internos con degradado SGI */
+#pills-tab .nav-link {
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--azul-oscuro);
+  border: 1px solid rgba(14, 62, 130, 0.14);
+  border-radius: 12px !important;
+  transition: var(--transicion);
+}
+#pills-tab .nav-link:hover:not(.active) {
+  background: #FFFFFF;
+  border-color: rgba(29, 99, 184, 0.35);
+}
+#pills-tab .nav-link.active {
+  background: linear-gradient(135deg, #082756 0%, #1D63B8 100%) !important;
+  color: #FFFFFF !important;
+  border-color: transparent !important;
+  box-shadow: 0 8px 18px -4px rgba(14, 62, 130, 0.4);
+}
+
+/* Cabecera SGI para tarjeta de perfil */
+.sgi-perfil-cover {
+  height: 92px;
+  width: 100%;
+  background: linear-gradient(135deg, #04152E 0%, #0A2E63 55%, #16529E 100%);
+  position: relative;
+  overflow: hidden;
+}
+.sgi-perfil-cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url('../img/fondo_unah.jpg');
+  background-size: cover;
+  background-position: center 25%;
+  filter: grayscale(100%) contrast(1.1);
+  mix-blend-mode: luminosity;
+  opacity: 0.28;
+}
+
+/* ── Ajustes Dark Mode SGI para los nuevos componentes ── */
+[data-theme="dark"] .sgi-carga-card {
+  background: rgba(9, 36, 76, 0.72);
+  border-color: rgba(147, 197, 253, 0.18);
+  box-shadow: 0 14px 32px rgba(2, 10, 26, 0.42);
+}
+[data-theme="dark"] .sgi-carga-card:hover {
+  background: rgba(12, 46, 94, 0.84);
+  border-color: rgba(147, 197, 253, 0.38);
+}
+[data-theme="dark"] .sgi-carga-watermark {
+  color: rgba(147, 197, 253, 0.06);
+}
+[data-theme="dark"] .ev-card-done {
+  background: linear-gradient(160deg, rgba(6, 78, 59, 0.38) 0%, rgba(10, 34, 72, 0.78) 100%);
+  border-color: rgba(52, 211, 153, 0.42);
+}
+[data-theme="dark"] .ev-card-done h6 { color: #A7F3D0 !important; }
+[data-theme="dark"] .ev-card-pending {
+  background: rgba(10, 34, 72, 0.56);
+  border-color: rgba(147, 197, 253, 0.24);
+}
+[data-theme="dark"] .ev-card-pending:hover {
+  background: rgba(14, 46, 94, 0.72);
+  border-color: rgba(147, 197, 253, 0.45);
+}
+[data-theme="dark"] .ev-item-row {
+  background: rgba(6, 21, 41, 0.78) !important;
+  border-color: rgba(52, 211, 153, 0.28) !important;
+}
+[data-theme="dark"] .ev-item-row * { color: #E2E8F0; }
+[data-theme="dark"] #pills-tab .nav-link {
+  background: rgba(10, 34, 72, 0.65);
+  color: #CBD5E1;
+  border-color: rgba(147, 197, 253, 0.2);
+}
+[data-theme="dark"] .kpi-card {
+  background: rgba(9, 36, 76, 0.68) !important;
+  backdrop-filter: blur(16px);
+  border-color: rgba(147, 197, 253, 0.18) !important;
+}
+[data-theme="dark"] .card-pro {
+  background: rgba(9, 36, 76, 0.64) !important;
+  backdrop-filter: blur(16px);
+  border-color: rgba(147, 197, 253, 0.16) !important;
+}
+
 @media (max-width: 576px) {
   .sgi-topbar { padding: 0.9rem 1rem; }
   .sgi-glass-card { padding: 1.75rem 1.35rem; }
   .sgi-brand-divider { display: none; }
+  .sgi-page-banner { padding: 1.2rem 1.15rem; }
 }

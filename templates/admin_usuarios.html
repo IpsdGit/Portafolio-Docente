@@ -48,21 +48,25 @@
     {% endfor %}
   {% endwith %}
 
-  <!-- Header con KPIs -->
-  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
-    <div>
-      <h3 style="color: var(--azul-oscuro); font-weight: 800; margin-bottom: 0.2rem;">
-        <i class="bi bi-people-fill me-2" style="color: var(--dorado);"></i>Gestión de Usuarios y Carreras
-      </h3>
-      <p class="text-muted" style="font-size: 0.9rem; margin: 0;">Administra bloques por carrera, Jefes, Coordinadores, docentes y catálogo base de evidencias</p>
-    </div>
-    <div class="d-flex flex-wrap gap-2">
-      <button class="btn-outline-pro" data-bs-toggle="modal" data-bs-target="#modalCrearCarrera">
-        <i class="bi bi-diagram-3-fill me-1"></i>Nueva Carrera
-      </button>
-      <button class="btn-primary-pro" data-bs-toggle="modal" data-bs-target="#modalCrearAdmin" style="width: auto; margin-top: 0;">
-        <i class="bi bi-person-plus-fill me-2"></i>Nuevo Administrador
-      </button>
+  <!-- Header SGI con botones -->
+  <div class="sgi-page-banner fade-in-up">
+    <div class="sgi-page-banner-bg"></div>
+    <div class="sgi-page-banner-inner">
+      <div>
+        <div class="mb-2">
+          <span class="sgi-banner-pill gold"><i class="bi bi-stars"></i>Administración Central · UNAH</span>
+        </div>
+        <h3><i class="bi bi-people-fill me-2" style="color: var(--dorado);"></i>Gestión de Usuarios y Carreras</h3>
+        <p>Administra bloques por carrera, Jefes, Coordinadores, docentes y catálogo base de evidencias.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <button class="sgi-banner-btn-glass" data-bs-toggle="modal" data-bs-target="#modalCrearCarrera">
+          <i class="bi bi-diagram-3-fill"></i>Nueva Carrera
+        </button>
+        <button class="sgi-banner-btn-primary" data-bs-toggle="modal" data-bs-target="#modalCrearAdmin">
+          <i class="bi bi-person-plus-fill"></i>Nuevo Administrador
+        </button>
+      </div>
     </div>
   </div>
 

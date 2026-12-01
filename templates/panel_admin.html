@@ -49,22 +49,25 @@
     {% endfor %}
   {% endwith %}
 
-  <!-- Banner de Bloque / Carrera y botón Catálogo de Evidencias -->
-  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 fade-in-up">
-    <div class="d-flex flex-wrap align-items-center gap-2">
-      {% if scope_admin and scope_admin.es_superadmin %}
-        <span class="badge rounded-pill px-3 py-2" style="background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; font-size: 0.8rem; font-weight: 700;">
-          <i class="bi bi-shield-fill-check me-1"></i>Super Administrador · Vista Global
-        </span>
-      {% elif scope_admin %}
-        <span class="badge rounded-pill px-3 py-2" style="background: #FEF3C7; color: #92400E; border: 1px solid #FDE68A; font-size: 0.8rem; font-weight: 700;">
-          <i class="bi bi-mortarboard-fill me-1"></i>{{ scope_admin.cargo }} · {{ scope_admin.carrera_nombre }}
-        </span>
-      {% endif %}
+  <!-- Banner SGI de Bloque / Carrera y botón Catálogo de Evidencias -->
+  <div class="sgi-page-banner fade-in-up">
+    <div class="sgi-page-banner-bg"></div>
+    <div class="sgi-page-banner-inner">
+      <div>
+        <div class="mb-2 d-flex flex-wrap gap-2">
+          {% if scope_admin and scope_admin.es_superadmin %}
+            <span class="sgi-banner-pill gold"><i class="bi bi-shield-fill-check"></i>Super Administrador · Vista Global</span>
+          {% elif scope_admin %}
+            <span class="sgi-banner-pill gold"><i class="bi bi-mortarboard-fill"></i>{{ scope_admin.cargo }} · {{ scope_admin.carrera_nombre }}</span>
+          {% endif %}
+        </div>
+        <h3><i class="bi bi-speedometer2 me-2" style="color:var(--dorado);"></i>Panel de Monitoreo Docente</h3>
+        <p>Supervisa evidencias de carga académica, certifica horas de formación y revisa expedientes por carrera.</p>
+      </div>
+      <button type="button" class="sgi-banner-btn-glass" data-bs-toggle="modal" data-bs-target="#modalCatalogoEvidencias">
+        <i class="bi bi-list-check"></i>Catálogo de Evidencias ({{ catalogo_evidencias|length }})
+      </button>
     </div>
-    <button type="button" class="btn-outline-pro" data-bs-toggle="modal" data-bs-target="#modalCatalogoEvidencias" style="padding: 0.45rem 1rem; font-size: 0.82rem;">
-      <i class="bi bi-list-check me-1"></i>Catálogo de Evidencias ({{ catalogo_evidencias|length }})
-    </button>
   </div>
 
   {% if scope_admin and scope_admin.sin_carrera %}
