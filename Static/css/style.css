@@ -1427,83 +1427,193 @@ h1, h2, h3, h4, h5, h6, .brand-text, .clase-titulo, .kpi-info h3 {
   --superficie:   #0C213E;
   --texto:        #E2E8F0;
   --texto-suave:  #94A3B8;
-  --borde:        rgba(148, 163, 184, 0.2);
+  --borde:        rgba(148, 163, 184, 0.22);
   --borde-suave:  rgba(148, 163, 184, 0.16);
-  --sombra-sm:    0 2px 10px rgba(0, 0, 0, 0.35);
-  --sombra-md:    0 12px 30px rgba(0, 0, 0, 0.45);
+  --sombra-sm:    0 4px 14px rgba(0, 0, 0, 0.35);
+  --sombra-md:    0 14px 32px rgba(0, 0, 0, 0.48);
 }
 [data-theme="dark"] body {
-  background-color: #061529;
+  background-color: #051326;
   background-image:
     radial-gradient(at 10% 0%, rgba(29, 99, 184, 0.22) 0px, transparent 50%),
     radial-gradient(at 90% 100%, rgba(255, 183, 3, 0.08) 0px, transparent 45%);
   color: #E2E8F0;
 }
 [data-theme="dark"] .subnav-institucional {
-  background: rgba(8, 28, 56, 0.9);
-  border-bottom-color: rgba(148, 163, 184, 0.18);
+  background: linear-gradient(90deg, rgba(4, 18, 38, 0.96) 0%, rgba(8, 36, 76, 0.95) 60%, rgba(12, 48, 98, 0.94) 100%);
+  border-bottom-color: rgba(147, 197, 253, 0.18);
 }
-[data-theme="dark"] .subnav-link { color: #94A3B8; }
-[data-theme="dark"] .subnav-link:hover { color: #FFFFFF; background: rgba(255, 255, 255, 0.08); }
+[data-theme="dark"] .subnav-link { color: rgba(203, 213, 225, 0.85); }
+[data-theme="dark"] .subnav-link:hover { color: #FFFFFF; background: rgba(255, 255, 255, 0.1); }
 [data-theme="dark"] .subnav-link.active {
-  color: #FFB703;
+  color: #FFE082;
   background: rgba(255, 183, 3, 0.14);
-  box-shadow: inset 0 0 0 1px rgba(255, 183, 3, 0.35);
+  border-color: rgba(255, 183, 3, 0.45);
 }
 [data-theme="dark"] .subnav-link.active i { color: #FFB703; }
-[data-theme="dark"] .card-pro,
+
+/* Superficies principales y tarjetas en modo oscuro */
+[data-theme="dark"] .card-pro:not(#area-informe-clase),
 [data-theme="dark"] .kpi-card,
 [data-theme="dark"] .modal-content,
 [data-theme="dark"] .accordion-item,
 [data-theme="dark"] .dropdown-menu {
-  background-color: #0C213E !important;
+  background-color: rgba(10, 32, 66, 0.86) !important;
   color: #E2E8F0 !important;
-  border-color: rgba(148, 163, 184, 0.2) !important;
+  border-color: rgba(147, 197, 253, 0.2) !important;
 }
 [data-theme="dark"] .card-pro-header,
 [data-theme="dark"] .modal-body,
 [data-theme="dark"] .modal-footer,
 [data-theme="dark"] .accordion-button,
 [data-theme="dark"] .accordion-body {
-  background-color: #0A1B33 !important;
+  background-color: rgba(8, 25, 52, 0.92) !important;
   color: #E2E8F0 !important;
-  border-color: rgba(148, 163, 184, 0.18) !important;
+  border-color: rgba(147, 197, 253, 0.18) !important;
 }
-[data-theme="dark"] .bg-white,
-[data-theme="dark"] .bg-light {
-  background-color: #102A4D !important;
+[data-theme="dark"] .accordion-button::after {
+  filter: invert(1) brightness(1.6);
+}
+[data-theme="dark"] .bg-white:not(#area-informe-clase):not(#documento-pdf-institucional),
+[data-theme="dark"] .bg-light:not(#area-informe-clase):not(#documento-pdf-institucional) {
+  background-color: rgba(12, 38, 76, 0.78) !important;
   color: #E2E8F0 !important;
+  border-color: rgba(147, 197, 253, 0.2) !important;
 }
-[data-theme="dark"] .form-control-pro,
-[data-theme="dark"] .form-select {
-  background-color: #08182E !important;
-  color: #F1F5F9 !important;
-  border-color: rgba(148, 163, 184, 0.28) !important;
+
+/* Reemplazar cajas con fondos claros inline (#F8FAFC, #F1F5F9, white) fuera de reportes PDF */
+[data-theme="dark"] :is(div, section, ul, li, a, p, form):not(#area-informe-clase):not(#area-informe-clase *):not(#documento-pdf-institucional):not(#documento-pdf-institucional *)[style*="background: #F8FAFC"],
+[data-theme="dark"] :is(div, section, ul, li, a, p, form):not(#area-informe-clase):not(#area-informe-clase *):not(#documento-pdf-institucional):not(#documento-pdf-institucional *)[style*="background:#F8FAFC"],
+[data-theme="dark"] :is(div, section, ul, li, a, p, form):not(#area-informe-clase):not(#area-informe-clase *):not(#documento-pdf-institucional):not(#documento-pdf-institucional *)[style*="background: #F1F5F9"],
+[data-theme="dark"] :is(div, section, ul, li, a, p, form):not(#area-informe-clase):not(#area-informe-clase *):not(#documento-pdf-institucional):not(#documento-pdf-institucional *)[style*="background:#F1F5F9"],
+[data-theme="dark"] :is(div, section, ul, li, a, p, form):not(#area-informe-clase):not(#area-informe-clase *):not(#documento-pdf-institucional):not(#documento-pdf-institucional *)[style*="background: #FAFBFC"],
+[data-theme="dark"] :is(div, section, ul, li, a, p, form):not(#area-informe-clase):not(#area-informe-clase *):not(#documento-pdf-institucional):not(#documento-pdf-institucional *)[style*="background: white"],
+[data-theme="dark"] :is(div, section, ul, li, a, p, form):not(#area-informe-clase):not(#area-informe-clase *):not(#documento-pdf-institucional):not(#documento-pdf-institucional *)[style*="background:white"],
+[data-theme="dark"] :is(div, section, ul, li, a, p, form):not(#area-informe-clase):not(#area-informe-clase *):not(#documento-pdf-institucional):not(#documento-pdf-institucional *)[style*="background-color: white"],
+[data-theme="dark"] :is(div, section, ul, li, a, p, form):not(#area-informe-clase):not(#area-informe-clase *):not(#documento-pdf-institucional):not(#documento-pdf-institucional *)[style*="background-color: #F8FAFC"],
+[data-theme="dark"] .empty-state-mini {
+  background: rgba(6, 22, 46, 0.72) !important;
+  background-color: rgba(6, 22, 46, 0.72) !important;
+  border-color: rgba(147, 197, 253, 0.18) !important;
+  color: #CBD5E1 !important;
+}
+
+/* Textos oscuros inline convertidos a texto luminoso legible */
+[data-theme="dark"] :is(h1, h2, h3, h4, h5, h6, strong, div, span, p, a, label):not(#area-informe-clase):not(#area-informe-clase *):not(#documento-pdf-institucional):not(#documento-pdf-institucional *)[style*="color: var(--azul-oscuro)"],
+[data-theme="dark"] :is(h1, h2, h3, h4, h5, h6, strong, div, span, p, a, label):not(#area-informe-clase):not(#area-informe-clase *):not(#documento-pdf-institucional):not(#documento-pdf-institucional *)[style*="color:var(--azul-oscuro)"] {
+  color: #F8FAFC !important;
+}
+[data-theme="dark"] :is(div, span, p, small, a, td, li):not(#area-informe-clase):not(#area-informe-clase *):not(#documento-pdf-institucional):not(#documento-pdf-institucional *)[style*="color: #1E293B"],
+[data-theme="dark"] :is(div, span, p, small, a, td, li):not(#area-informe-clase):not(#area-informe-clase *):not(#documento-pdf-institucional):not(#documento-pdf-institucional *)[style*="color:#1E293B"],
+[data-theme="dark"] :is(div, span, p, small, a, td, li):not(#area-informe-clase):not(#area-informe-clase *):not(#documento-pdf-institucional):not(#documento-pdf-institucional *)[style*="color: #334155"],
+[data-theme="dark"] :is(div, span, p, small, a, td, li):not(#area-informe-clase):not(#area-informe-clase *):not(#documento-pdf-institucional):not(#documento-pdf-institucional *)[style*="color: #475569"],
+[data-theme="dark"] :is(div, span, p, small, a, td, li):not(#area-informe-clase):not(#area-informe-clase *):not(#documento-pdf-institucional):not(#documento-pdf-institucional *)[style*="color:#475569"] {
+  color: #CBD5E1 !important;
 }
 [data-theme="dark"] .text-muted { color: #94A3B8 !important; }
-[data-theme="dark"] h1, [data-theme="dark"] h2, [data-theme="dark"] h3,
-[data-theme="dark"] h4, [data-theme="dark"] h5, [data-theme="dark"] h6 {
-  color: #F8FAFC;
+[data-theme="dark"] h1:not(#area-informe-clase *),
+[data-theme="dark"] h2:not(#area-informe-clase *),
+[data-theme="dark"] h3:not(#area-informe-clase *),
+[data-theme="dark"] h4:not(#area-informe-clase *),
+[data-theme="dark"] h5:not(#area-informe-clase *),
+[data-theme="dark"] h6:not(#area-informe-clase *) {
+  color: #F8FAFC !important;
 }
-[data-theme="dark"] .table {
+
+/* Botones claros inline convertidos a Glass Buttons SGI */
+[data-theme="dark"] .btn-export[style*="background: white"],
+[data-theme="dark"] .btn-export[style*="background:white"],
+[data-theme="dark"] .btn-export[style*="background: #E2E8F0"],
+[data-theme="dark"] .btn-light {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #E2E8F0 !important;
+  border: 1px solid rgba(147, 197, 253, 0.28) !important;
+}
+[data-theme="dark"] .btn-export[style*="background: white"]:hover,
+[data-theme="dark"] .btn-export[style*="background:white"]:hover,
+[data-theme="dark"] .btn-light:hover {
+  background: rgba(255, 255, 255, 0.18) !important;
+  color: #FFFFFF !important;
+  border-color: rgba(147, 197, 253, 0.48) !important;
+}
+
+/* Inputs, selects y file-selector-button */
+[data-theme="dark"] .form-control-pro,
+[data-theme="dark"] .form-select {
+  background-color: rgba(5, 19, 40, 0.85) !important;
+  color: #F1F5F9 !important;
+  border-color: rgba(147, 197, 253, 0.25) !important;
+}
+[data-theme="dark"] .form-control-pro::placeholder { color: #64748B; }
+[data-theme="dark"] input[type="file"]::file-selector-button {
+  background: rgba(29, 99, 184, 0.35);
+  color: #E2E8F0;
+  border: 1px solid rgba(147, 197, 253, 0.32);
+  border-radius: 6px;
+  padding: 0.25rem 0.65rem;
+  margin-right: 0.6rem;
+  cursor: pointer;
+}
+[data-theme="dark"] input[type="file"]::file-selector-button:hover {
+  background: rgba(29, 99, 184, 0.55);
+}
+
+/* Barras de progreso y etiquetas en tarjetas de Carga Académica */
+[data-theme="dark"] .progress {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(147, 197, 253, 0.16) !important;
+}
+[data-theme="dark"] .sgi-carga-card span[style*="background: #F1F5F9"] {
+  background: rgba(147, 197, 253, 0.14) !important;
+  color: #E2E8F0 !important;
+  border-color: rgba(147, 197, 253, 0.28) !important;
+}
+[data-theme="dark"] .sgi-carga-card span[style*="background: #EFF6FF"],
+[data-theme="dark"] .sgi-carga-card span[style*="background: #F0F9FF"] {
+  background: rgba(56, 189, 248, 0.14) !important;
+  color: #BAE6FD !important;
+  border-color: rgba(56, 189, 248, 0.3) !important;
+}
+[data-theme="dark"] .sgi-carga-card span[style*="background: #F5F3FF"] {
+  background: rgba(167, 139, 250, 0.16) !important;
+  color: #DDD6FE !important;
+  border-color: rgba(167, 139, 250, 0.34) !important;
+}
+[data-theme="dark"] .sgi-carga-card span[style*="background: #ECFDF5"] {
+  background: rgba(52, 211, 153, 0.16) !important;
+  color: #A7F3D0 !important;
+  border-color: rgba(52, 211, 153, 0.34) !important;
+}
+[data-theme="dark"] .sgi-carga-card span[style*="background: #FFFBEB"],
+[data-theme="dark"] .sgi-carga-card span[style*="background: #FEF3C7"] {
+  background: rgba(251, 191, 36, 0.18) !important;
+  color: #FDE68A !important;
+  border-color: rgba(251, 191, 36, 0.38) !important;
+}
+
+/* Tablas y dropdowns */
+[data-theme="dark"] .table:not(#area-informe-clase *):not(#documento-pdf-institucional *) {
   color: #E2E8F0 !important;
   --bs-table-bg: transparent;
-  --bs-table-hover-bg: rgba(255, 255, 255, 0.04);
-  border-color: rgba(148, 163, 184, 0.18) !important;
+  --bs-table-hover-bg: rgba(255, 255, 255, 0.05);
+  border-color: rgba(147, 197, 253, 0.18) !important;
 }
-[data-theme="dark"] .table thead,
+[data-theme="dark"] .table:not(#area-informe-clase *) thead,
 [data-theme="dark"] .tabla-pro thead th {
-  background-color: #08182E !important;
+  background-color: rgba(5, 19, 40, 0.85) !important;
   color: #CBD5E1 !important;
 }
 [data-theme="dark"] .dropdown-item { color: #E2E8F0 !important; }
-[data-theme="dark"] .dropdown-item:hover { background-color: rgba(255, 255, 255, 0.08) !important; }
-/* Mantener reportes PDF siempre en hoja blanca institucional */
-[data-theme="dark"] #documento-pdf-institucional,
-[data-theme="dark"] #area-informe-clase,
-[data-theme="dark"] #area-informe-clase * {
-  color-scheme: light;
+[data-theme="dark"] .dropdown-item:hover { background-color: rgba(255, 255, 255, 0.1) !important; }
+[data-theme="dark"] .nav-tabs { border-bottom-color: rgba(147, 197, 253, 0.2) !important; }
+[data-theme="dark"] .nav-tabs .nav-link { color: #94A3B8 !important; background: transparent !important; }
+[data-theme="dark"] .nav-tabs .nav-link.active {
+  color: #FFFFFF !important;
+  background: rgba(12, 38, 76, 0.85) !important;
+  border-bottom-color: #FFB703 !important;
 }
+
+/* Mantener reportes PDF siempre en hoja blanca institucional */
 [data-theme="dark"] #documento-pdf-institucional,
 [data-theme="dark"] #area-informe-clase {
   background: #FFFFFF !important;
