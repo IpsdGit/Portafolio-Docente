@@ -2,139 +2,284 @@
 {% block title %}Iniciar Sesión · Portafolio UNAH{% endblock %}
 
 {% block body %}
-<div class="container-fluid p-0" style="min-height: 100vh; background-color: #F8FAFC;">
-  <div class="row g-0" style="min-height: 100vh;">
+<div class="sgi-auth-page">
+  <!-- Fondo fotográfico institucional UNAH (Padre Reyes + Alma Máter) -->
+  <div class="sgi-bg-photo" style="background-image: url('{{ url_for('static', filename='img/fondo_unah.jpg') }}');"></div>
+  <div class="sgi-bg-overlay"></div>
+  <canvas id="sgiCanvas" class="sgi-constellation-canvas"></canvas>
 
-    <div class="col-md-6 d-none d-md-flex align-items-center justify-content-center p-5 login-hero-modern">
+  <!-- Barra superior flotante -->
+  <header class="sgi-topbar">
+    <a href="{{ url_for('login') }}" class="sgi-brand">
+      <img src="{{ url_for('static', filename='img/logo_unah.jpg') }}" alt="UNAH" class="sgi-brand-logo">
+      <div class="sgi-brand-divider"></div>
+      <div>
+        <div class="sgi-brand-title">UNAH · Portafolio Docente</div>
+        <div class="sgi-brand-sub">Vicerrectoría Académica · Formación Continua</div>
+      </div>
+    </a>
 
-      <div class="text-center fade-in-up" style="position: relative; z-index: 1; max-width: 440px;">
-        <div class="login-logo-frame">
-          <img src="{{ url_for('static', filename='img/logo_unah.jpg') }}" alt="Logotipo UNAH">
-        </div>
+    <div class="sgi-topbar-actions">
+      <button type="button" class="sgi-pill-btn" onclick="toggleTheme()" title="Cambiar tema claro / oscuro">
+        <i class="bi bi-moon-stars-fill" data-theme-icon></i>
+        <span>Tema: <strong data-theme-label>Oscuro</strong></span>
+      </button>
+      <button type="button" class="sgi-pill-btn" data-bs-toggle="modal" data-bs-target="#modalSobreSistema">
+        <i class="bi bi-info-circle"></i>
+        <span>Más sobre el Portafolio</span>
+      </button>
+    </div>
+  </header>
 
-        <h1 style="color: white; font-weight: 800; font-size: 2.6rem; letter-spacing: -0.03em; margin-bottom: 0.85rem; line-height: 1.1;">Portafolio Docente UNAH</h1>
-
-        <p style="color: rgba(255,255,255,0.82); font-size: 1rem; font-weight: 400; line-height: 1.6; margin-bottom: 0;">
-          Gestión integral de evidencias, certificados académicos y expedientes de los docentes de la Universidad Nacional Autónoma de Honduras.
-        </p>
-
-        <div class="auth-feature-pills">
-          <div class="auth-feature-pill">
-            <i class="bi bi-folder2-open"></i>
-            <div><strong>Evidencias de Carga Académica</strong><br><span style="opacity:.75;font-size:.77rem;">Organiza tu docencia, investigación y vinculación por período</span></div>
-          </div>
-          <div class="auth-feature-pill">
-            <i class="bi bi-patch-check-fill"></i>
-            <div><strong>Validación y seguimiento</strong><br><span style="opacity:.75;font-size:.77rem;">Control de horas de formación continua en tiempo real</span></div>
-          </div>
+  <!-- Escenario central: Tarjeta Glassmorphism -->
+  <main class="sgi-center-stage">
+    <div class="sgi-glass-card fade-in-up">
+      <div class="sgi-card-emblem">
+        <img src="{{ url_for('static', filename='img/logo_unah.jpg') }}" alt="Escudo UNAH">
+        <div class="sgi-card-emblem-text">
+          <div class="sgi-card-emblem-code">PORTAFOLIO</div>
+          <div class="sgi-card-emblem-sub">Docente Universitario · UNAH</div>
         </div>
       </div>
-    </div>
 
-    <div class="col-md-6 d-flex align-items-center justify-content-center p-4 p-md-5" style="background-color: var(--fondo);">
-      <div class="w-100 fade-in-up delay-1 login-form-card" style="max-width: 430px;">
+      <h1 class="sgi-card-title">Iniciar Sesión</h1>
+      <p class="sgi-card-subtitle">Accede con tu cuenta institucional UNAH</p>
 
-        <div class="text-center d-md-none mb-5">
-           <img src="{{ url_for('static', filename='img/logo_unah.jpg') }}" alt="Logotipo UNAH" class="mb-3" style="max-height: 80px;">
-           <h2 style="color: var(--azul-oscuro); font-weight: 800; margin: 0;">Portafolio Docente</h2>
-           <small class="text-muted">Sistema Institucional · UNAH</small>
-           <hr style="border-color: var(--borde); margin: 2rem 0 1rem 0;">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert-pro {{ category }} mb-3" style="font-size: 0.82rem; padding: 0.65rem 0.9rem; border-radius: 10px;">
+            {% if category == 'danger' %}<i class="bi bi-x-circle-fill me-2"></i>
+            {% elif category == 'success' %}<i class="bi bi-check-circle-fill me-2"></i>
+            {% elif category == 'warning' %}<i class="bi bi-exclamation-triangle-fill me-2"></i>
+            {% else %}<i class="bi bi-info-circle-fill me-2"></i>{% endif %}
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endwith %}
+
+      <form action="{{ url_for('login') }}" method="POST">
+        <div class="mb-3">
+          <label class="sgi-field-label" for="correo">Correo Institucional</label>
+          <div class="sgi-input-wrap">
+            <i class="bi bi-envelope sgi-input-icon"></i>
+            <input type="email" id="correo" name="correo" class="sgi-input" placeholder="nombre.apellido@unah.edu.hn" required autofocus>
+          </div>
         </div>
 
-        <div class="mb-4">
-          <h3 style="color: var(--azul-oscuro); font-weight: 700; margin-bottom: 0.2rem;">Iniciar Sesión</h3>
-          <p class="text-muted" style="font-size: 0.95rem;">Ingresa tus credenciales institucionales para acceder.</p>
-        </div>
-
-        {% with messages = get_flashed_messages(with_categories=true) %}
-          {% for category, message in messages %}
-            <div class="alert-pro {{ category }} mb-4" style="font-size: 0.85rem; padding: 0.8rem 1rem;">
-              {% if category == 'danger' %}<i class="bi bi-x-circle-fill me-2"></i>
-              {% elif category == 'success' %}<i class="bi bi-check-circle-fill me-2"></i>
-              {% else %}<i class="bi bi-info-circle-fill me-2"></i>{% endif %}
-              {{ message }}
-            </div>
-          {% endfor %}
-        {% endwith %}
-
-        <form action="{{ url_for('login') }}" method="POST">
-          <div class="mb-form">
-            <label class="form-label-pro" style="font-size: 0.8rem; color: #475569;">Correo Institucional</label>
-            <div class="input-group">
-                <span class="input-group-text bg-white border-end-0" style="border-color: var(--borde); color: #94A3B8;"><i class="bi bi-envelope"></i></span>
-                <input type="email" name="correo" class="form-control-pro bg-white border-start-0 ps-1" placeholder="Ej. juan.perez@unah.edu.hn" required autofocus>
-            </div>
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="sgi-field-label mb-0" for="password">Contraseña</label>
+            <a href="#" data-bs-toggle="modal" data-bs-target="#modalRecuperarPass" style="font-size: 0.74rem; color: #93C5FD; text-decoration: none; font-weight: 600;">
+              ¿Olvidaste tu contraseña?
+            </a>
           </div>
-
-          <div class="mb-form">
-            <div class="d-flex justify-content-between align-items-center mb-1">
-                <label class="form-label-pro" style="font-size: 0.8rem; color: #475569; margin: 0;">Contraseña</label>
-                <a href="#" data-bs-toggle="modal" data-bs-target="#modalRecuperarPass" style="font-size: 0.75rem; color: var(--azul-claro); text-decoration: none; font-weight: 600;">¿Olvidaste tu contraseña?</a>
-            </div>
-            <div class="input-group">
-                <span class="input-group-text bg-white border-end-0" style="border-color: var(--borde); color: #94A3B8;"><i class="bi bi-lock"></i></span>
-                <input type="password" name="password" class="form-control-pro bg-white border-start-0 ps-1" placeholder="••••••••" required>
-            </div>
-          </div>
-
-          <div class="pt-2">
-            <button type="submit" class="btn-primary-pro w-100" style="padding: 0.7rem; font-weight: 700; background-color: var(--azul-claro); border: none;">
-              <i class="bi bi-box-arrow-in-right me-2"></i>Entrar al Sistema
+          <div class="sgi-input-wrap">
+            <i class="bi bi-lock sgi-input-icon"></i>
+            <input type="password" id="password" name="password" class="sgi-input" placeholder="••••••••" style="padding-right: 2.5rem;" required>
+            <button type="button" class="sgi-eye-btn" onclick="toggleLoginPwd()" title="Mostrar / ocultar contraseña">
+              <i class="bi bi-eye" id="ico-login-pwd"></i>
             </button>
           </div>
-        </form>
-
-        <div class="text-center mt-5 pt-3" style="border-top: 1px solid var(--borde);">
-          <p class="text-muted" style="font-size: 0.9rem; margin-bottom: 0.3rem;">¿Aún no tienes cuenta docente?</p>
-          <a href="{{ url_for('registro') }}" style="color: var(--azul-claro); font-weight: 600; text-decoration: none; font-size: 0.95rem;">
-             <i class="bi bi-person-plus me-1"></i>Regístrate aquí
-          </a>
         </div>
 
-        <div class="text-center mt-5 text-muted" style="font-size: 0.7rem;">
-            © {{ now.year if now else '2026' }} Universidad Nacional Autónoma de Honduras<br>
-            Desarrollo Interno · VICERRECTORÍA ACADÉMICA
-        </div>
+        <button type="submit" class="sgi-btn-submit mt-2">
+          <i class="bi bi-box-arrow-in-right me-2"></i>Entrar al Sistema
+        </button>
+      </form>
 
+      <div class="sgi-divider">¿Aún no tienes cuenta docente?</div>
+
+      <a href="{{ url_for('registro') }}" class="sgi-btn-ghost">
+        <i class="bi bi-person-plus"></i>
+        <span>Crear cuenta institucional</span>
+      </a>
+    </div>
+  </main>
+
+  <!-- Zona inferior: Barra de Anuncios estilo SGI + Footer -->
+  <footer class="sgi-footer-zone">
+    <div class="sgi-announcement-bar" id="sgiAnnouncementBar">
+      <div class="sgi-ann-icon"><i class="bi bi-megaphone-fill"></i></div>
+      <div class="sgi-ann-content">
+        <div class="sgi-ann-counter" id="annCounter">ANUNCIO 1 / 3</div>
+        <div class="sgi-ann-title" id="annTitle">¡Nuevo! Carga Académica organizada por 5 categorías y sección</div>
+      </div>
+      <div class="sgi-ann-controls">
+        <button type="button" class="sgi-ann-btn" onclick="cambiarAnuncio(-1)" title="Anterior"><i class="bi bi-chevron-left"></i></button>
+        <button type="button" class="sgi-ann-btn" onclick="cambiarAnuncio(1)" title="Siguiente"><i class="bi bi-chevron-right"></i></button>
+        <button type="button" class="sgi-ann-ver" onclick="abrirDetalleAnuncio()">Ver</button>
+        <button type="button" class="sgi-ann-btn" onclick="document.getElementById('sgiAnnouncementBar').style.display='none'" title="Ocultar"><i class="bi bi-x-lg"></i></button>
       </div>
     </div>
+    <div class="sgi-footer-meta">
+      © {{ now.year if now else '2026' }} Universidad Nacional Autónoma de Honduras · Vicerrectoría Académica
     </div>
-  </div>
+  </footer>
 </div>
 
 <!-- Modal Recuperar Contraseña -->
 <div class="modal fade" id="modalRecuperarPass" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered modal-sm">
-    <div class="modal-content border-0" style="border-radius: 16px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.15);">
-      <div class="modal-header border-0" style="background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%); padding: 1.5rem 1.5rem 1rem;">
+    <div class="modal-content border-0" style="border-radius: 16px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,0.25);">
+      <div class="modal-header border-0" style="background: linear-gradient(135deg, #082756 0%, #04152E 100%); padding: 1.5rem 1.5rem 1rem;">
         <div class="d-flex flex-column align-items-center text-center w-100">
-          <div style="width: 48px; height: 48px; background: rgba(255,255,255,0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 0.8rem;">
+          <div style="width: 48px; height: 48px; background: rgba(255,255,255,0.12); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 0.8rem;">
             <i class="bi bi-shield-lock-fill" style="font-size: 1.5rem; color: var(--dorado);"></i>
           </div>
           <h5 class="modal-title mb-0" style="color: white; font-weight: 700; font-size: 1.1rem;">Recuperar Contraseña</h5>
         </div>
       </div>
-      <div class="modal-body p-4 text-center" style="background: #F8FAFC;">
-        <p style="font-size: 0.9rem; color: #475569; margin-bottom: 0;">
-          Para recuperar el acceso a tu cuenta, por favor contacta al <strong>Administrador del Sistema</strong> (o coordinador) para que asigne una nueva contraseña temporal a tu usuario.
+      <div class="modal-body p-4 text-center">
+        <p style="font-size: 0.88rem; margin-bottom: 0;">
+          Para recuperar el acceso a tu cuenta, contacta al <strong>Administrador del Sistema</strong> (o coordinador de carrera) para restablecer una contraseña temporal.
         </p>
       </div>
-      <div class="modal-footer border-0 p-3 pt-0 justify-content-center" style="background: #F8FAFC;">
-        <button type="button" class="btn-primary-pro w-100" style="background: var(--azul-claro); border-radius: 8px;" data-bs-dismiss="modal">Entendido</button>
+      <div class="modal-footer border-0 p-3 pt-0 justify-content-center">
+        <button type="button" class="btn-primary-pro w-100" data-bs-dismiss="modal">Entendido</button>
       </div>
     </div>
   </div>
 </div>
 
-<style>
-    body, html {
-        height: 100%;
-        overflow-x: hidden;
+<!-- Modal Más sobre el Portafolio / Anuncio -->
+<div class="modal fade" id="modalSobreSistema" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0" style="border-radius: 18px; overflow: hidden;">
+      <div class="modal-header border-0" style="background: linear-gradient(135deg, #082756, #0E3E82); color: white;">
+        <h5 class="modal-title mb-0" style="color: white; font-weight: 800;"><i class="bi bi-mortarboard-fill me-2" style="color: var(--dorado);"></i>Portafolio Docente UNAH</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p style="font-size: 0.88rem;">
+          Plataforma institucional diseñada para centralizar el expediente académico, las certificaciones de formación continua y las evidencias de <strong>Carga Académica</strong> (Docencia, Investigación, Vinculación y Desarrollo Curricular).
+        </p>
+        <ul style="font-size: 0.84rem; padding-left: 1.2rem; margin-bottom: 0; line-height: 1.8;">
+          <li>Generación automática de informes consolidados y Hoja de Vida en <strong>PDF institucional</strong>.</li>
+          <li>Replicación de asignaturas y secciones de períodos anteriores en un clic.</li>
+          <li>Seguimiento y retroalimentación directa por carrera con Jefatura y Coordinación.</li>
+        </ul>
+      </div>
+      <div class="modal-footer border-0 px-4 pb-3">
+        <button type="button" class="btn-primary-pro" data-bs-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="modalDetalleAnuncio" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content border-0" style="border-radius: 16px; overflow: hidden;">
+      <div class="modal-header border-0" style="background: linear-gradient(135deg, #082756, #1D63B8); color: white;">
+        <h6 class="modal-title mb-0" id="modalAnnHeader" style="color: white; font-weight: 800;">Novedad del Sistema</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-4">
+        <p id="modalAnnBody" style="font-size: 0.88rem; margin: 0;"></p>
+      </div>
+      <div class="modal-footer border-0 px-4 pb-3">
+        <button type="button" class="btn-primary-pro w-100" data-bs-dismiss="modal">Entendido</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function toggleLoginPwd() {
+    const inp = document.getElementById('password');
+    const ico = document.getElementById('ico-login-pwd');
+    if (inp.type === 'password') { inp.type = 'text'; ico.className = 'bi bi-eye-slash'; }
+    else { inp.type = 'password'; ico.className = 'bi bi-eye'; }
+  }
+
+  // Anuncios rotativos estilo SGI
+  const anunciosSGI = [
+    {
+      titulo: '¡Nuevo! Carga Académica por 5 categorías y sección',
+      detalle: 'Ahora puedes registrar tus actividades de Clase, Investigación, Vinculación, Desarrollo Curricular u Otra con ID único y sección/horario.'
+    },
+    {
+      titulo: 'Informe automático de la clase exportable a PDF',
+      detalle: 'Dentro de cada espacio en Carga Académica encontrarás la pestaña "Informe de la clase" lista para exportar en formato institucional UNAH.'
+    },
+    {
+      titulo: 'Replica asignaturas y secciones en segundos',
+      detalle: 'Al crear una nueva Carga Académica puedes elegir un espacio anterior para heredar sus datos y opcionalmente duplicar sus evidencias.'
     }
-    /* Ajuste para los input groups del estilo PRO */
-    .input-group .form-control-pro:focus {
-        border-color: var(--borde) !important;
-        box-shadow: none !important;
+  ];
+  let idxAnuncio = 0;
+
+  function renderAnuncio() {
+    const c = document.getElementById('annCounter');
+    const t = document.getElementById('annTitle');
+    if (!c || !t) return;
+    c.textContent = `ANUNCIO ${idxAnuncio + 1} / ${anunciosSGI.length}`;
+    t.textContent = anunciosSGI[idxAnuncio].titulo;
+  }
+  function cambiarAnuncio(delta) {
+    idxAnuncio = (idxAnuncio + delta + anunciosSGI.length) % anunciosSGI.length;
+    renderAnuncio();
+  }
+  function abrirDetalleAnuncio() {
+    document.getElementById('modalAnnHeader').textContent = anunciosSGI[idxAnuncio].titulo;
+    document.getElementById('modalAnnBody').textContent = anunciosSGI[idxAnuncio].detalle;
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalDetalleAnuncio')).show();
+  }
+  setInterval(() => cambiarAnuncio(1), 7000);
+
+  // Animación ligera de constelaciones en Canvas
+  (function initConstellations() {
+    const canvas = document.getElementById('sgiCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let w, h, pts;
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      const count = Math.min(48, Math.max(20, Math.floor((w * h) / 28000)));
+      pts = Array.from({ length: count }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.25,
+        vy: (Math.random() - 0.5) * 0.25,
+        r: Math.random() * 1.6 + 0.7
+      }));
     }
-</style>
+
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < 0 || p.x > w) p.vx *= -1;
+        if (p.y < 0 || p.y > h) p.vy *= -1;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(219, 234, 254, 0.55)';
+        ctx.fill();
+
+        for (let j = i + 1; j < pts.length; j++) {
+          const q = pts[j];
+          const dist = Math.hypot(p.x - q.x, p.y - q.y);
+          if (dist < 135) {
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(q.x, q.y);
+            ctx.strokeStyle = `rgba(191, 219, 254, ${(1 - dist / 135) * 0.18})`;
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(draw);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    draw();
+  })();
+</script>
 {% endblock %}

@@ -13,6 +13,13 @@
     <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
     <!-- Favicon -->
     <link rel="icon" type="image/jpeg" href="{{ url_for('static', filename='img/logo_unah.jpg') }}">
+    <!-- Aplicar tema guardado antes del render -->
+    <script>
+      (function() {
+        var t = localStorage.getItem('unah_theme') || 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      })();
+    </script>
     {% block head_extra %}{% endblock %}
 </head>
 <body>
@@ -20,6 +27,26 @@
 
 <!-- Bootstrap JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  function actualizarIconosTema(tema) {
+    document.querySelectorAll('[data-theme-icon]').forEach(function(ico) {
+      ico.className = tema === 'dark' ? 'bi bi-sun-fill' : 'bi bi-moon-stars-fill';
+    });
+    document.querySelectorAll('[data-theme-label]').forEach(function(lbl) {
+      lbl.textContent = tema === 'dark' ? 'Claro' : 'Oscuro';
+    });
+  }
+  function toggleTheme() {
+    var actual = document.documentElement.getAttribute('data-theme') || 'light';
+    var nuevo = actual === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', nuevo);
+    localStorage.setItem('unah_theme', nuevo);
+    actualizarIconosTema(nuevo);
+  }
+  document.addEventListener('DOMContentLoaded', function() {
+    actualizarIconosTema(document.documentElement.getAttribute('data-theme') || 'light');
+  });
+</script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

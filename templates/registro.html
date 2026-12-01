@@ -1,109 +1,137 @@
 {% extends "base.html" %}
-{% block title %}Registro de Docente{% endblock %}
+{% block title %}Registro de Docente · Portafolio UNAH{% endblock %}
 
 {% block body %}
-<div class="auth-wrapper">
+<div class="sgi-auth-page">
+  <!-- Fondo fotográfico institucional UNAH -->
+  <div class="sgi-bg-photo" style="background-image: url('{{ url_for('static', filename='img/fondo_unah.jpg') }}');"></div>
+  <div class="sgi-bg-overlay"></div>
+  <canvas id="sgiCanvasReg" class="sgi-constellation-canvas"></canvas>
 
-  <!-- Lado izquierdo: Hero -->
-  <div class="auth-hero login-hero-modern">
-    <div class="auth-hero-logo"><i class="bi bi-person-plus-fill"></i></div>
-    <h1>Crea tu<br>Cuenta</h1>
-    <p>Únete al sistema de portafolio docente y comienza a registrar tu formación continua.</p>
-    <span class="auth-hero-tag">Solo para docentes UNAH</span>
-
-    <div style="margin-top:3rem; position:relative; z-index:1;">
-      <div style="background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); border-radius:12px; padding:1.2rem 1.5rem; max-width:280px;">
-        <p style="font-size:.8rem; color:rgba(255,255,255,.7); margin-bottom:.5rem; font-weight:600; text-transform:uppercase; letter-spacing:.6px;">Requisitos de registro</p>
-        <ul style="font-size:.83rem; color:rgba(255,255,255,.8); margin:0; padding-left:1.2rem; line-height:2;">
-          <li>Correo institucional @unah.edu.hn</li>
-          <li>Contraseña mínima de 8 caracteres</li>
-          <li>Nombre completo real</li>
-        </ul>
+  <!-- Barra superior flotante -->
+  <header class="sgi-topbar">
+    <a href="{{ url_for('login') }}" class="sgi-brand">
+      <img src="{{ url_for('static', filename='img/logo_unah.jpg') }}" alt="UNAH" class="sgi-brand-logo">
+      <div class="sgi-brand-divider"></div>
+      <div>
+        <div class="sgi-brand-title">UNAH · Portafolio Docente</div>
+        <div class="sgi-brand-sub">Registro Institucional de Docentes</div>
       </div>
+    </a>
+
+    <div class="sgi-topbar-actions">
+      <button type="button" class="sgi-pill-btn" onclick="toggleTheme()" title="Cambiar tema claro / oscuro">
+        <i class="bi bi-moon-stars-fill" data-theme-icon></i>
+        <span>Tema: <strong data-theme-label>Oscuro</strong></span>
+      </button>
+      <a href="{{ url_for('login') }}" class="sgi-pill-btn">
+        <i class="bi bi-arrow-left"></i>
+        <span>Iniciar Sesión</span>
+      </a>
     </div>
-  </div>
+  </header>
 
-  <!-- Lado derecho: Formulario -->
-  <div class="auth-form-area">
-    <div class="auth-card fade-in-up">
-      <h2>Nuevo Docente</h2>
-      <p class="lead">Completa tu información para acceder al sistema.</p>
+  <!-- Escenario central: Tarjeta Glassmorphism de Registro -->
+  <main class="sgi-center-stage">
+    <div class="sgi-glass-card wide fade-in-up">
+      <div class="sgi-card-emblem">
+        <img src="{{ url_for('static', filename='img/logo_unah.jpg') }}" alt="Escudo UNAH">
+        <div class="sgi-card-emblem-text">
+          <div class="sgi-card-emblem-code">NUEVA CUENTA</div>
+          <div class="sgi-card-emblem-sub">Solo para docentes UNAH</div>
+        </div>
+      </div>
 
-      <!-- Flash messages -->
+      <h1 class="sgi-card-title">Registro de Docente</h1>
+      <p class="sgi-card-subtitle">Completa tu información institucional para acceder al portafolio</p>
+
       {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, message in messages %}
-          <div class="alert-pro {{ category }}">
-            {% if category == 'danger' %}<i class="bi bi-x-circle-fill"></i>
-            {% elif category == 'success' %}<i class="bi bi-check-circle-fill"></i>
-            {% elif category == 'warning' %}<i class="bi bi-exclamation-triangle-fill"></i>
-            {% else %}<i class="bi bi-info-circle-fill"></i>{% endif %}
+          <div class="alert-pro {{ category }} mb-3" style="font-size: 0.82rem; padding: 0.65rem 0.9rem; border-radius: 10px;">
+            {% if category == 'danger' %}<i class="bi bi-x-circle-fill me-2"></i>
+            {% elif category == 'success' %}<i class="bi bi-check-circle-fill me-2"></i>
+            {% elif category == 'warning' %}<i class="bi bi-exclamation-triangle-fill me-2"></i>
+            {% else %}<i class="bi bi-info-circle-fill me-2"></i>{% endif %}
             {{ message }}
           </div>
         {% endfor %}
       {% endwith %}
 
       <form action="{{ url_for('registro') }}" method="POST" autocomplete="off" id="form-registro">
-        <div class="mb-form">
-          <label class="form-label-pro" for="nombre">Nombre Completo</label>
-          <input type="text" id="nombre" name="nombre" class="form-control-pro"
-                 placeholder="Ej. Juan Alberto Pérez" required minlength="3">
+        <div class="mb-3">
+          <label class="sgi-field-label" for="nombre">Nombre Completo</label>
+          <div class="sgi-input-wrap">
+            <i class="bi bi-person sgi-input-icon"></i>
+            <input type="text" id="nombre" name="nombre" class="sgi-input" placeholder="Ej. Juan Alberto Pérez" required minlength="3">
+          </div>
         </div>
-        <div class="mb-form">
-          <label class="form-label-pro" for="correo">Correo Institucional</label>
-          <input type="email" id="correo" name="correo" class="form-control-pro"
-                 placeholder="ejemplo@unah.edu.hn" required>
-          <small style="font-size:.73rem; color:var(--texto-suave);">Debe ser un correo con dominio .edu.hn</small>
+
+        <div class="mb-3">
+          <label class="sgi-field-label" for="correo">Correo Institucional</label>
+          <div class="sgi-input-wrap">
+            <i class="bi bi-envelope sgi-input-icon"></i>
+            <input type="email" id="correo" name="correo" class="sgi-input" placeholder="ejemplo@unah.edu.hn" required>
+          </div>
+          <small style="font-size: 0.71rem; color: rgba(191, 219, 254, 0.72);">Debe ser un correo con dominio .edu.hn</small>
         </div>
+
         {% if carreras %}
-        <div class="mb-form">
-          <label class="form-label-pro" for="carrera_id">Carrera / Bloque Académico</label>
-          <select id="carrera_id" name="carrera_id" class="form-control-pro" required>
-            <option value="" disabled selected>Selecciona tu carrera...</option>
-            {% for c in carreras %}
-            <option value="{{ c.id }}">{{ c.nombre }}{% if c.facultad %} · {{ c.facultad }}{% endif %}</option>
-            {% endfor %}
-          </select>
+        <div class="mb-3">
+          <label class="sgi-field-label" for="carrera_id">Carrera / Bloque Académico</label>
+          <div class="sgi-input-wrap">
+            <i class="bi bi-mortarboard sgi-input-icon"></i>
+            <select id="carrera_id" name="carrera_id" class="sgi-input" required>
+              <option value="" disabled selected>Selecciona tu carrera...</option>
+              {% for c in carreras %}
+              <option value="{{ c.id }}">{{ c.nombre }}{% if c.facultad %} · {{ c.facultad }}{% endif %}</option>
+              {% endfor %}
+            </select>
+          </div>
         </div>
         {% endif %}
-        <div class="mb-form">
-          <label class="form-label-pro" for="password">Contraseña</label>
-          <div style="position:relative;">
-            <input type="password" id="password" name="password" class="form-control-pro"
-                   placeholder="Mínimo 8 caracteres" required minlength="8">
-            <button type="button" onclick="togglePwd('password')"
-                    style="position:absolute;right:.75rem;top:50%;transform:translateY(-50%);border:none;background:none;color:#64748b;cursor:pointer;font-size:.9rem;">
+
+        <div class="mb-3">
+          <label class="sgi-field-label" for="password">Contraseña</label>
+          <div class="sgi-input-wrap">
+            <i class="bi bi-lock sgi-input-icon"></i>
+            <input type="password" id="password" name="password" class="sgi-input" placeholder="Mínimo 8 caracteres" style="padding-right: 2.5rem;" required minlength="8">
+            <button type="button" onclick="togglePwd('password')" class="sgi-eye-btn">
               <i class="bi bi-eye" id="icon-password"></i>
             </button>
           </div>
-          <!-- Barra de fortaleza -->
-          <div id="strength-bar" style="height:4px; border-radius:2px; margin-top:.4rem; background:#E2E8F0; overflow:hidden;">
+          <div id="strength-bar" style="height:4px; border-radius:2px; margin-top:.4rem; background:rgba(255,255,255,0.16); overflow:hidden;">
             <div id="strength-fill" style="height:100%; width:0; border-radius:2px; transition:all .3s;"></div>
           </div>
-          <small id="strength-text" style="font-size:.72rem; color:var(--texto-suave);"></small>
+          <small id="strength-text" style="font-size:.72rem;"></small>
         </div>
-        <div class="mb-form">
-          <label class="form-label-pro" for="password2">Confirmar Contraseña</label>
-          <div style="position:relative;">
-            <input type="password" id="password2" name="password2" class="form-control-pro"
-                   placeholder="Repite tu contraseña" required minlength="8">
+
+        <div class="mb-3">
+          <label class="sgi-field-label" for="password2">Confirmar Contraseña</label>
+          <div class="sgi-input-wrap">
+            <i class="bi bi-shield-check sgi-input-icon"></i>
+            <input type="password" id="password2" name="password2" class="sgi-input" placeholder="Repite tu contraseña" required minlength="8">
           </div>
           <small id="pwd-match-msg" style="font-size:.72rem;"></small>
         </div>
-        <button type="submit" class="btn-success-pro" id="btn-submit">
-          <i class="bi bi-person-plus-fill me-1"></i> Crear mi Cuenta
+
+        <button type="submit" class="sgi-btn-submit mt-1" id="btn-submit">
+          <i class="bi bi-person-plus-fill me-2"></i>Crear mi Cuenta
         </button>
       </form>
 
-      <div style="text-align:center; margin-top:1.5rem; padding-top:1.2rem; border-top:1px solid var(--borde);">
-        <p style="font-size:.84rem; color:var(--texto-suave); margin-bottom:.5rem;">¿Ya tienes una cuenta?</p>
-        <a href="{{ url_for('login') }}"
-           style="font-size:.88rem; font-weight:600; color:var(--azul-claro); text-decoration:none;">
-          Inicia sesión aquí &rarr;
-        </a>
-      </div>
+      <div class="sgi-divider">¿Ya tienes una cuenta?</div>
+      <a href="{{ url_for('login') }}" class="sgi-btn-ghost">
+        <i class="bi bi-box-arrow-in-right"></i>
+        <span>Inicia sesión aquí</span>
+      </a>
     </div>
-  </div>
+  </main>
 
+  <footer class="sgi-footer-zone">
+    <div class="sgi-footer-meta">
+      © 2026 Universidad Nacional Autónoma de Honduras · Vicerrectoría Académica
+    </div>
+  </footer>
 </div>
 {% endblock %}
 
@@ -113,10 +141,9 @@ function togglePwd(fieldId) {
   const f = document.getElementById(fieldId);
   const ico = document.getElementById('icon-' + fieldId);
   if (f.type === 'password') { f.type = 'text'; ico.className = 'bi bi-eye-slash'; }
-  else                        { f.type = 'password'; ico.className = 'bi bi-eye'; }
+  else { f.type = 'password'; ico.className = 'bi bi-eye'; }
 }
 
-// Fortaleza de contraseña
 const pwdInput   = document.getElementById('password');
 const fill       = document.getElementById('strength-fill');
 const strengthTx = document.getElementById('strength-text');
@@ -126,28 +153,74 @@ const matchMsg   = document.getElementById('pwd-match-msg');
 pwdInput.addEventListener('input', () => {
   const v = pwdInput.value;
   let score = 0;
-  if (v.length >= 8)  score++;
+  if (v.length >= 8) score++;
   if (/[A-Z]/.test(v)) score++;
   if (/[0-9]/.test(v)) score++;
   if (/[^A-Za-z0-9]/.test(v)) score++;
-  const colors = ['#DC2626','#F97316','#EAB308','#16A34A'];
+  const colors = ['#F87171','#FB923C','#FACC15','#4ADE80'];
   const labels = ['Muy débil','Débil','Media','Fuerte'];
   fill.style.width = (score * 25) + '%';
-  fill.style.background = colors[score - 1] || '#E2E8F0';
+  fill.style.background = colors[score - 1] || 'transparent';
   strengthTx.textContent = score > 0 ? labels[score - 1] : '';
   strengthTx.style.color = colors[score - 1] || '';
 });
 
-// Confirmación de contraseña
 pwd2.addEventListener('input', () => {
   if (pwd2.value === '') { matchMsg.textContent = ''; return; }
   if (pwd2.value === pwdInput.value) {
     matchMsg.textContent = '✓ Las contraseñas coinciden';
-    matchMsg.style.color = '#16A34A';
+    matchMsg.style.color = '#4ADE80';
   } else {
     matchMsg.textContent = '✕ Las contraseñas no coinciden';
-    matchMsg.style.color = '#DC2626';
+    matchMsg.style.color = '#F87171';
   }
 });
+
+// Constelaciones en fondo
+(function initConstellations() {
+  const canvas = document.getElementById('sgiCanvasReg');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let w, h, pts;
+  function resize() {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+    const count = Math.min(44, Math.max(18, Math.floor((w * h) / 30000)));
+    pts = Array.from({ length: count }, () => ({
+      x: Math.random() * w, y: Math.random() * h,
+      vx: (Math.random() - 0.5) * 0.22, vy: (Math.random() - 0.5) * 0.22,
+      r: Math.random() * 1.5 + 0.7
+    }));
+  }
+  function draw() {
+    ctx.clearRect(0, 0, w, h);
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i];
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0 || p.x > w) p.vx *= -1;
+      if (p.y < 0 || p.y > h) p.vy *= -1;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(219, 234, 254, 0.5)';
+      ctx.fill();
+      for (let j = i + 1; j < pts.length; j++) {
+        const q = pts[j];
+        const dist = Math.hypot(p.x - q.x, p.y - q.y);
+        if (dist < 130) {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(q.x, q.y);
+          ctx.strokeStyle = `rgba(191, 219, 254, ${(1 - dist / 130) * 0.16})`;
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  draw();
+})();
 </script>
 {% endblock %}

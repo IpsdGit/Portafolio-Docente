@@ -8,10 +8,10 @@
 
 /* ── Variables CSS ────────────────────────────────── */
 :root {
-  --azul-oscuro:  #0A2463;
-  --azul-profundo:#071842;
-  --azul-medio:   #1646A0;
-  --azul-claro:   #2563EB;
+  --azul-oscuro:  #082756;
+  --azul-profundo:#04152E;
+  --azul-medio:   #0E3E82;
+  --azul-claro:   #1D63B8;
   --dorado:       #FFB703;
   --dorado-hover: #E09F00;
   --fondo:        #F4F7FB;
@@ -19,13 +19,13 @@
   --texto:        #0F172A;
   --texto-suave:  #64748B;
   --borde:        #E2E8F0;
-  --borde-suave:  rgba(10, 36, 99, 0.08);
+  --borde-suave:  rgba(8, 39, 86, 0.08);
   --exito:        #16A34A;
   --peligro:      #DC2626;
   --advertencia:  #D97706;
-  --sombra-sm:    0 1px 2px rgba(10, 36, 99, .04), 0 4px 12px rgba(10, 36, 99, .04);
-  --sombra-md:    0 10px 28px -6px rgba(10, 36, 99, .12), 0 4px 10px -4px rgba(10, 36, 99, .06);
-  --sombra-lg:    0 24px 48px -12px rgba(10, 36, 99, .22);
+  --sombra-sm:    0 1px 2px rgba(8, 39, 86, .04), 0 4px 12px rgba(8, 39, 86, .04);
+  --sombra-md:    0 10px 28px -6px rgba(8, 39, 86, .12), 0 4px 10px -4px rgba(8, 39, 86, .06);
+  --sombra-lg:    0 24px 48px -12px rgba(8, 39, 86, .22);
   --radio:        16px;
   --radio-sm:     10px;
   --transicion:   all .22s cubic-bezier(.4, 0, .2, 1);
@@ -992,4 +992,533 @@ h1, h2, h3, h4, h5, h6, .brand-text, .clase-titulo, .kpi-info h3 {
 .pdf-tabla tr {
   page-break-inside: avoid !important;
   break-inside: avoid !important;
+}
+
+/* ═══════════════════════════════════════════════════
+   ESTILO SGI UNAH – LOGIN / REGISTRO INMERSIVO
+   ═══════════════════════════════════════════════════ */
+.sgi-auth-page {
+  min-height: 100vh;
+  width: 100%;
+  position: relative;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: radial-gradient(circle at 22% 28%, #154C96 0%, #0A2E63 45%, #04152E 100%);
+  color: #FFFFFF;
+}
+
+/* Fotografía institucional integrada en duotono azul UNAH */
+.sgi-bg-photo {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-size: cover;
+  background-position: right center;
+  background-repeat: no-repeat;
+  filter: grayscale(100%) contrast(1.12) brightness(0.88);
+  mix-blend-mode: luminosity;
+  opacity: 0.28;
+  pointer-events: none;
+}
+
+/* Viñeta azul que suaviza el lado izquierdo y resalta la tarjeta central */
+.sgi-bg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  background:
+    linear-gradient(90deg, rgba(4, 21, 46, 0.88) 0%, rgba(8, 39, 86, 0.62) 48%, rgba(12, 54, 114, 0.35) 100%),
+    radial-gradient(circle at 50% 45%, rgba(29, 99, 184, 0.18) 0%, rgba(4, 21, 46, 0.55) 85%);
+  pointer-events: none;
+}
+
+/* Canvas de constelaciones sutiles */
+.sgi-constellation-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Barra superior flotante */
+.sgi-topbar {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1.15rem 2rem;
+}
+.sgi-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  text-decoration: none;
+  color: #FFFFFF;
+}
+.sgi-brand-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #FFFFFF;
+  padding: 4px;
+  object-fit: contain;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+.sgi-brand-divider {
+  width: 1px;
+  height: 30px;
+  background: rgba(255, 255, 255, 0.25);
+}
+.sgi-brand-title {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-weight: 800;
+  font-size: 0.98rem;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+}
+.sgi-brand-sub {
+  font-size: 0.72rem;
+  color: rgba(219, 234, 254, 0.82);
+  font-weight: 500;
+}
+.sgi-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.sgi-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  transition: var(--transicion);
+}
+.sgi-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+
+/* Contenedor central y Tarjeta Glassmorphism */
+.sgi-center-stage {
+  position: relative;
+  z-index: 10;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem 1.25rem 2rem;
+}
+.sgi-glass-card {
+  width: 100%;
+  max-width: 410px;
+  background: rgba(9, 41, 88, 0.56);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 22px;
+  padding: 2.2rem 2rem 1.9rem;
+  box-shadow: 0 28px 64px rgba(2, 10, 26, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+}
+.sgi-glass-card.wide {
+  max-width: 470px;
+}
+.sgi-card-emblem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  margin-bottom: 1.25rem;
+}
+.sgi-card-emblem img {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: #FFFFFF;
+  padding: 4px;
+  object-fit: contain;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+}
+.sgi-card-emblem-text {
+  text-align: left;
+  line-height: 1.1;
+}
+.sgi-card-emblem-code {
+  font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-weight: 800;
+  font-size: 1.35rem;
+  color: #FFFFFF;
+  letter-spacing: -0.02em;
+}
+.sgi-card-emblem-sub {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--dorado);
+  font-weight: 700;
+}
+.sgi-card-title {
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #FFFFFF;
+  margin-bottom: 0.25rem;
+}
+.sgi-card-subtitle {
+  text-align: center;
+  font-size: 0.82rem;
+  color: rgba(219, 234, 254, 0.78);
+  margin-bottom: 1.45rem;
+}
+
+/* Inputs estilo Glass */
+.sgi-field-label {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: rgba(219, 234, 254, 0.88);
+  margin-bottom: 0.35rem;
+}
+.sgi-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.sgi-input-icon {
+  position: absolute;
+  left: 0.9rem;
+  color: rgba(147, 197, 253, 0.8);
+  font-size: 0.95rem;
+  pointer-events: none;
+}
+.sgi-input {
+  width: 100%;
+  padding: 0.68rem 0.95rem 0.68rem 2.5rem;
+  border-radius: 12px;
+  background: rgba(4, 21, 46, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+  font-size: 0.88rem;
+  font-family: inherit;
+  outline: none;
+  transition: var(--transicion);
+}
+.sgi-input::placeholder {
+  color: rgba(191, 219, 254, 0.48);
+}
+.sgi-input:focus {
+  background: rgba(4, 21, 46, 0.68);
+  border-color: rgba(147, 197, 253, 0.7);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.24);
+}
+.sgi-input option {
+  background: #082756;
+  color: #FFFFFF;
+}
+.sgi-eye-btn {
+  position: absolute;
+  right: 0.85rem;
+  background: none;
+  border: none;
+  color: rgba(191, 219, 254, 0.75);
+  cursor: pointer;
+  padding: 0.2rem;
+}
+.sgi-eye-btn:hover { color: #FFFFFF; }
+
+.sgi-btn-submit {
+  width: 100%;
+  padding: 0.78rem 1rem;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: linear-gradient(135deg, #1D63B8 0%, #2563EB 100%);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: var(--transicion);
+  box-shadow: 0 10px 24px rgba(13, 59, 122, 0.45);
+}
+.sgi-btn-submit:hover {
+  background: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(29, 99, 184, 0.55);
+}
+.sgi-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 0 0.9rem;
+  color: rgba(191, 219, 254, 0.65);
+  font-size: 0.74rem;
+}
+.sgi-divider::before,
+.sgi-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.sgi-btn-ghost {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.65rem 1rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: var(--transicion);
+}
+.sgi-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.32);
+  color: #FFFFFF;
+}
+
+/* Barra inferior de Anuncios estilo SGI */
+.sgi-footer-zone {
+  position: relative;
+  z-index: 10;
+  padding: 0 1.5rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+}
+.sgi-announcement-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  max-width: 560px;
+  width: 100%;
+  padding: 0.6rem 0.9rem;
+  border-radius: 14px;
+  background: rgba(9, 41, 88, 0.62);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 30px rgba(2, 10, 26, 0.35);
+}
+.sgi-ann-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: rgba(255, 183, 3, 0.18);
+  color: var(--dorado);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.sgi-ann-content {
+  flex: 1;
+  min-width: 0;
+}
+.sgi-ann-counter {
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(147, 197, 253, 0.85);
+}
+.sgi-ann-title {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sgi-ann-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+.sgi-ann-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition: var(--transicion);
+}
+.sgi-ann-btn:hover { background: rgba(255, 255, 255, 0.22); }
+.sgi-ann-ver {
+  padding: 0.24rem 0.68rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transicion);
+}
+.sgi-ann-ver:hover { background: rgba(255, 183, 3, 0.28); border-color: var(--dorado); }
+.sgi-footer-meta {
+  font-size: 0.71rem;
+  color: rgba(191, 219, 254, 0.68);
+  text-align: center;
+}
+
+/* Botón de Tema en el Navbar interno */
+.theme-toggle-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 36px;
+  padding: 0 0.8rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transicion);
+  backdrop-filter: blur(8px);
+}
+.theme-toggle-nav:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+}
+
+/* ═══════════════════════════════════════════════════
+   MODO OSCURO AZUL PROFUNDO (INSPIRADO EN SGI UNAH)
+   ═══════════════════════════════════════════════════ */
+[data-theme="dark"] {
+  --fondo:        #061529;
+  --superficie:   #0C213E;
+  --texto:        #E2E8F0;
+  --texto-suave:  #94A3B8;
+  --borde:        rgba(148, 163, 184, 0.2);
+  --borde-suave:  rgba(148, 163, 184, 0.16);
+  --sombra-sm:    0 2px 10px rgba(0, 0, 0, 0.35);
+  --sombra-md:    0 12px 30px rgba(0, 0, 0, 0.45);
+}
+[data-theme="dark"] body {
+  background-color: #061529;
+  background-image:
+    radial-gradient(at 10% 0%, rgba(29, 99, 184, 0.22) 0px, transparent 50%),
+    radial-gradient(at 90% 100%, rgba(255, 183, 3, 0.08) 0px, transparent 45%);
+  color: #E2E8F0;
+}
+[data-theme="dark"] .subnav-institucional {
+  background: rgba(8, 28, 56, 0.9);
+  border-bottom-color: rgba(148, 163, 184, 0.18);
+}
+[data-theme="dark"] .subnav-link { color: #94A3B8; }
+[data-theme="dark"] .subnav-link:hover { color: #FFFFFF; background: rgba(255, 255, 255, 0.08); }
+[data-theme="dark"] .subnav-link.active {
+  color: #FFB703;
+  background: rgba(255, 183, 3, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 183, 3, 0.35);
+}
+[data-theme="dark"] .subnav-link.active i { color: #FFB703; }
+[data-theme="dark"] .card-pro,
+[data-theme="dark"] .kpi-card,
+[data-theme="dark"] .modal-content,
+[data-theme="dark"] .accordion-item,
+[data-theme="dark"] .dropdown-menu {
+  background-color: #0C213E !important;
+  color: #E2E8F0 !important;
+  border-color: rgba(148, 163, 184, 0.2) !important;
+}
+[data-theme="dark"] .card-pro-header,
+[data-theme="dark"] .modal-body,
+[data-theme="dark"] .modal-footer,
+[data-theme="dark"] .accordion-button,
+[data-theme="dark"] .accordion-body {
+  background-color: #0A1B33 !important;
+  color: #E2E8F0 !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+[data-theme="dark"] .bg-white,
+[data-theme="dark"] .bg-light {
+  background-color: #102A4D !important;
+  color: #E2E8F0 !important;
+}
+[data-theme="dark"] .form-control-pro,
+[data-theme="dark"] .form-select {
+  background-color: #08182E !important;
+  color: #F1F5F9 !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}
+[data-theme="dark"] .text-muted { color: #94A3B8 !important; }
+[data-theme="dark"] h1, [data-theme="dark"] h2, [data-theme="dark"] h3,
+[data-theme="dark"] h4, [data-theme="dark"] h5, [data-theme="dark"] h6 {
+  color: #F8FAFC;
+}
+[data-theme="dark"] .table {
+  color: #E2E8F0 !important;
+  --bs-table-bg: transparent;
+  --bs-table-hover-bg: rgba(255, 255, 255, 0.04);
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+[data-theme="dark"] .table thead,
+[data-theme="dark"] .tabla-pro thead th {
+  background-color: #08182E !important;
+  color: #CBD5E1 !important;
+}
+[data-theme="dark"] .dropdown-item { color: #E2E8F0 !important; }
+[data-theme="dark"] .dropdown-item:hover { background-color: rgba(255, 255, 255, 0.08) !important; }
+/* Mantener reportes PDF siempre en hoja blanca institucional */
+[data-theme="dark"] #documento-pdf-institucional,
+[data-theme="dark"] #area-informe-clase,
+[data-theme="dark"] #area-informe-clase * {
+  color-scheme: light;
+}
+[data-theme="dark"] #documento-pdf-institucional,
+[data-theme="dark"] #area-informe-clase {
+  background: #FFFFFF !important;
+  color: #0F172A !important;
+}
+[data-theme="dark"] #area-informe-clase h5,
+[data-theme="dark"] #area-informe-clase h6,
+[data-theme="dark"] #area-informe-clase strong,
+[data-theme="dark"] #area-informe-clase td,
+[data-theme="dark"] #area-informe-clase th {
+  color: #0F172A !important;
+}
+[data-theme="dark"] #area-informe-clase .pdf-seccion-titulo {
+  color: #FFFFFF !important;
+}
+
+@media (max-width: 576px) {
+  .sgi-topbar { padding: 0.9rem 1rem; }
+  .sgi-glass-card { padding: 1.75rem 1.35rem; }
+  .sgi-brand-divider { display: none; }
 }
