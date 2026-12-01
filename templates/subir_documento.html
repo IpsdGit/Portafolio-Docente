@@ -28,7 +28,7 @@
         {% if total_notificaciones > 0 %}
           {% for notif in notificaciones_detalle %}
           <li>
-            <a class="dropdown-item py-3 border-bottom" href="{{ url_for('detalle_clase', clase_id=notif.clase_id) }}#evidencia-{{ notif.ev_id }}" style="white-space: normal; transition: background 0.2s;" onmouseover="this.style.backgroundColor='#F8FAFC'" onmouseout="this.style.backgroundColor='white'">
+            <a class="dropdown-item notif-dropdown-item py-3 border-bottom" href="{{ url_for('detalle_clase', clase_id=notif.clase_id) }}#evidencia-{{ notif.ev_id }}">
               <div class="d-flex align-items-start gap-2">
                 <div style="background: #FEF2F2; color: #DC2626; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                   <i class="bi bi-chat-dots-fill"></i>
@@ -158,8 +158,7 @@
                   onclick="abrirComentario('{{ doc.nombre_actividad|replace("'","\\'")|replace('"', '&quot;') }}', '{{ doc.estado }}', `{{ doc.comentario_admin|replace('`','\\`') }}`)"
                   title="Ver comentario del administrador"
                   style="background: none; border: none; padding: 0; cursor: pointer; vertical-align: middle;">
-                  <i class="bi bi-chat-dots-fill" style="color: #6B7280; font-size: 1rem; transition: color 0.2s;"
-                     onmouseover="this.style.color='#2563EB'" onmouseout="this.style.color='#6B7280'"></i>
+                  <i class="bi bi-chat-dots-fill"></i>
                 </button>
                 {% endif %}
               </td>

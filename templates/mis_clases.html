@@ -28,7 +28,7 @@
         {% if total_notificaciones > 0 %}
           {% for notif in notificaciones_detalle %}
           <li>
-            <a class="dropdown-item py-3 border-bottom" href="{{ url_for('detalle_clase', clase_id=notif.clase_id) }}#evidencia-{{ notif.ev_id }}" style="white-space: normal; transition: background 0.2s;" onmouseover="this.style.backgroundColor='#F8FAFC'" onmouseout="this.style.backgroundColor='white'">
+            <a class="dropdown-item notif-dropdown-item py-3 border-bottom" href="{{ url_for('detalle_clase', clase_id=notif.clase_id) }}#evidencia-{{ notif.ev_id }}">
               <div class="d-flex align-items-start gap-2">
                 <div style="background: #FEF2F2; color: #DC2626; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                   <i class="bi bi-chat-dots-fill"></i>

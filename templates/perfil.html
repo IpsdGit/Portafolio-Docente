@@ -28,7 +28,7 @@
         {% if total_notificaciones > 0 %}
           {% for notif in notificaciones_detalle %}
           <li>
-            <a class="dropdown-item py-3 border-bottom" href="{{ url_for('detalle_clase', clase_id=notif.clase_id) }}#evidencia-{{ notif.ev_id }}" style="white-space: normal; transition: background 0.2s;" onmouseover="this.style.backgroundColor='#F8FAFC'" onmouseout="this.style.backgroundColor='white'">
+            <a class="dropdown-item notif-dropdown-item py-3 border-bottom" href="{{ url_for('detalle_clase', clase_id=notif.clase_id) }}#evidencia-{{ notif.ev_id }}">
               <div class="d-flex align-items-start gap-2">
                 <div style="background: #FEF2F2; color: #DC2626; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
                   <i class="bi bi-chat-dots-fill"></i>
@@ -81,6 +81,7 @@
       <div class="alert-pro {{ category }} fade-in-up">
         {% if category == 'danger' %}<i class="bi bi-x-circle-fill"></i>
         {% elif category == 'success' %}<i class="bi bi-check-circle-fill"></i>
+        {% elif category == 'warning' %}<i class="bi bi-exclamation-triangle-fill"></i>
         {% else %}<i class="bi bi-info-circle-fill"></i>{% endif %}
         {{ message }}
       </div>
@@ -95,9 +96,9 @@
         <div class="sgi-perfil-cover"></div>
         <div class="card-pro-body d-flex flex-column align-items-center" style="margin-top: -64px; position: relative; z-index: 2;">
           {% if perfil and perfil.foto_url %}
-            <img src="{{ perfil.foto_url }}" alt="Foto Perfil" style="width:140px; height:140px; border-radius:50%; object-fit:cover; border: 4px solid #FFFFFF; box-shadow: 0 10px 24px rgba(4,21,46,0.22); margin-bottom: 0.9rem;">
+            <img src="{{ perfil.foto_url }}" alt="Foto Perfil" class="perfil-avatar-ring" style="width:140px; height:140px; border-radius:50%; object-fit:cover; margin-bottom: 0.9rem;">
           {% else %}
-            <div style="width:140px; height:140px; border-radius:50%; background:linear-gradient(135deg, #FFB703, #F59E0B); color:#04152E; display:flex; align-items:center; justify-content:center; font-size:3.5rem; font-weight:800; border: 4px solid #FFFFFF; box-shadow: 0 10px 24px rgba(4,21,46,0.22); margin-bottom: 0.9rem;">
+            <div class="perfil-avatar-ring" style="width:140px; height:140px; border-radius:50%; background:linear-gradient(135deg, #FFB703, #F59E0B); color:#04152E; display:flex; align-items:center; justify-content:center; font-size:3.5rem; font-weight:800; margin-bottom: 0.9rem;">
               {{ nombre[0]|upper }}
             </div>
           {% endif %}
@@ -116,7 +117,7 @@
 
       <div class="card-pro mb-4">
         <div class="card-pro-header" style="background: #F8FAFC; border-bottom: 1px solid var(--borde);">
-          <h6 style="margin:0; color: var(--texto-suave); font-weight: 700;"><i class="bi bi-shield-lock-fill me-2"></i>Seguridad de la Cuenta</h6>
+          <h6 style="margin:0; color: var(--azul-oscuro); font-weight: 700;"><i class="bi bi-shield-lock-fill me-2" style="color: var(--azul-claro);"></i>Seguridad de la Cuenta</h6>
         </div>
         <div class="card-pro-body text-center p-3">
           <button class="btn-export w-100" style="background: white; border: 1px solid #CBD5E1; color: #475569; font-weight: 600;" data-bs-toggle="modal" data-bs-target="#modalPassword">
@@ -125,79 +126,78 @@
         </div>
       </div>
 
-      <form action="{{ url_for('ver_perfil') }}" method="POST" enctype="multipart/form-data">
-        <input type="hidden" name="accion" value="guardar_perfil">
-
-        <div class="card-pro mb-4">
-          <div class="card-pro-header d-flex justify-content-between align-items-center" style="background: var(--azul-claro); color: white;">
-            <h6 style="margin:0;"><i class="bi bi-info-circle-fill me-2"></i>Datos Generales</h6>
-            <!-- Botón editar siempre visible en el header -->
-            <button type="button" class="btn-export" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: white; font-size: .75rem; backdrop-filter: blur(4px);" onclick="toggleEdit('info')" id="btn-edit-info">
-              <i class="bi bi-pencil-square me-1"></i> Editar
-            </button>
-          </div>
-          <div class="card-pro-body" style="background: #F8FAFC;">
-
-            <div id="vista-info">
-              <div style="margin-bottom: .8rem;">
-                <small style="color: var(--texto-suave); font-weight:600; text-transform:uppercase; font-size:.7rem;">Facultad</small>
-                <div style="font-weight:600; color: #1E293B; font-size:.9rem;">{{ perfil.facultad if perfil and perfil.facultad else 'No registrada' }}</div>
-              </div>
-              <div style="margin-bottom: .8rem;">
-                <small style="color: var(--texto-suave); font-weight:600; text-transform:uppercase; font-size:.7rem;">Departamento</small>
-                <div style="font-weight:600; color: #1E293B; font-size:.9rem;">{{ perfil.departamento if perfil and perfil.departamento else 'No registrado' }}</div>
-              </div>
-              <div style="margin-bottom: .8rem;">
-                <small style="color: var(--texto-suave); font-weight:600; text-transform:uppercase; font-size:.7rem;">Cargos de Responsabilidad</small>
-                <div style="font-weight:600; color: #1E293B; font-size:.9rem;">{{ perfil.responsabilidad if perfil and perfil.responsabilidad else 'Ninguna' }}</div>
-              </div>
-            </div>
-
-            <div id="edit-info" style="display: none;">
-              <div class="mb-form">
-                <label class="form-label-pro" style="font-size: .75rem;">Facultad</label>
-                <input type="text" name="facultad" class="form-control-pro" value="{{ perfil.facultad if perfil and perfil.facultad else '' }}" placeholder="Ej. Humanidades y Artes">
-              </div>
-              <div class="mb-form">
-                <label class="form-label-pro" style="font-size: .75rem;">Departamento</label>
-                <input type="text" name="departamento" class="form-control-pro" value="{{ perfil.departamento if perfil and perfil.departamento else '' }}" placeholder="Ej. Letras">
-              </div>
-              
-              {% set resp_actual = perfil.responsabilidad if perfil and perfil.responsabilidad else 'Ninguna' %}
-              {% set es_otro = resp_actual not in responsabilidad_opts and resp_actual != '' %}
-              
-              <div class="mb-form">
-                <label class="form-label-pro" style="font-size: .75rem;">Responsabilidad</label>
-                <select name="responsabilidad" id="select_responsabilidad" class="form-control-pro" onchange="toggleOtraResponsabilidad()">
-                  {% for opt in responsabilidad_opts %}
-                    {% if opt != 'Otros' %}
-                      <option value="{{ opt }}" {% if resp_actual == opt %}selected{% endif %}>{{ opt }}</option>
-                    {% endif %}
-                  {% endfor %}
-                  <option value="Otros" {% if es_otro or resp_actual == 'Otros' %}selected{% endif %}>Otros</option>
-                </select>
-              </div>
-              
-              <div class="mb-form" id="div_otra_responsabilidad" style="display: {% if es_otro or resp_actual == 'Otros' %}block{% else %}none{% endif %}; margin-top: 0.8rem;">
-                <label class="form-label-pro" style="font-size: .75rem;">Especifique el cargo</label>
-                <input type="text" name="otra_responsabilidad" id="otra_responsabilidad" class="form-control-pro" value="{{ resp_actual if es_otro else '' }}" placeholder="Ej. Secretario Académico">
-              </div>
-
-              <div class="d-flex gap-2 mt-3">
-                <button type="submit" class="btn-export" style="background: var(--exito); color: white; border: none; flex: 1; font-size: .8rem;"><i class="bi bi-save me-1"></i> Guardar</button>
-                <button type="button" class="btn-export" style="background: #E2E8F0; color: #475569; border: none; font-size: .8rem;" onclick="toggleEdit('info')">Cancelar</button>
-              </div>
-            </div>
-
-          </div>
+      <div class="card-pro mb-4">
+        <div class="card-pro-header d-flex justify-content-between align-items-center flex-wrap gap-2" style="background: var(--azul-claro); color: white;">
+          <h6 style="margin:0; color: white;"><i class="bi bi-info-circle-fill me-2"></i>Datos Generales</h6>
+          <!-- Botón editar siempre visible en el header -->
+          <button type="button" class="btn-export" style="background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: white; font-size: .75rem; backdrop-filter: blur(4px);" onclick="toggleEdit('info')" id="btn-edit-info">
+            <i class="bi bi-pencil-square me-1"></i> Editar
+          </button>
         </div>
+        <div class="card-pro-body" style="background: #F8FAFC;">
+
+          <div id="vista-info">
+            <div style="margin-bottom: .8rem;">
+              <small style="color: var(--texto-suave); font-weight:600; text-transform:uppercase; font-size:.7rem;">Facultad</small>
+              <div style="font-weight:600; color: #1E293B; font-size:.9rem;">{{ perfil.facultad if perfil and perfil.facultad else 'No registrada' }}</div>
+            </div>
+            <div style="margin-bottom: .8rem;">
+              <small style="color: var(--texto-suave); font-weight:600; text-transform:uppercase; font-size:.7rem;">Departamento</small>
+              <div style="font-weight:600; color: #1E293B; font-size:.9rem;">{{ perfil.departamento if perfil and perfil.departamento else 'No registrado' }}</div>
+            </div>
+            <div style="margin-bottom: .2rem;">
+              <small style="color: var(--texto-suave); font-weight:600; text-transform:uppercase; font-size:.7rem;">Cargos de Responsabilidad</small>
+              <div style="font-weight:600; color: #1E293B; font-size:.9rem;">{{ perfil.responsabilidad if perfil and perfil.responsabilidad else 'Ninguna' }}</div>
+            </div>
+          </div>
+
+          <div id="edit-info" style="display: none;">
+            <div class="mb-form">
+              <label class="form-label-pro" style="font-size: .75rem;">Facultad</label>
+              <input type="text" name="facultad" form="form-perfil" class="form-control-pro" value="{{ perfil.facultad if perfil and perfil.facultad else '' }}" placeholder="Ej. Humanidades y Artes">
+            </div>
+            <div class="mb-form">
+              <label class="form-label-pro" style="font-size: .75rem;">Departamento</label>
+              <input type="text" name="departamento" form="form-perfil" class="form-control-pro" value="{{ perfil.departamento if perfil and perfil.departamento else '' }}" placeholder="Ej. Letras">
+            </div>
+            
+            {% set resp_actual = perfil.responsabilidad if perfil and perfil.responsabilidad else 'Ninguna' %}
+            {% set es_otro = resp_actual not in responsabilidad_opts and resp_actual != '' %}
+            
+            <div class="mb-form">
+              <label class="form-label-pro" style="font-size: .75rem;">Responsabilidad</label>
+              <select name="responsabilidad" id="select_responsabilidad" form="form-perfil" class="form-control-pro" onchange="toggleOtraResponsabilidad()">
+                {% for opt in responsabilidad_opts %}
+                  {% if opt != 'Otros' %}
+                    <option value="{{ opt }}" {% if resp_actual == opt %}selected{% endif %}>{{ opt }}</option>
+                  {% endif %}
+                {% endfor %}
+                <option value="Otros" {% if es_otro or resp_actual == 'Otros' %}selected{% endif %}>Otros</option>
+              </select>
+            </div>
+            
+            <div class="mb-form" id="div_otra_responsabilidad" style="display: {% if es_otro or resp_actual == 'Otros' %}block{% else %}none{% endif %}; margin-top: 0.8rem;">
+              <label class="form-label-pro" style="font-size: .75rem;">Especifique el cargo</label>
+              <input type="text" name="otra_responsabilidad" id="otra_responsabilidad" form="form-perfil" class="form-control-pro" value="{{ resp_actual if es_otro else '' }}" placeholder="Ej. Secretario Académico">
+            </div>
+
+            <div class="d-flex gap-2 mt-3">
+              <button type="submit" form="form-perfil" class="btn-export" style="background: var(--exito); color: white; border: none; flex: 1; font-size: .8rem;"><i class="bi bi-save me-1"></i> Guardar</button>
+              <button type="button" class="btn-export" style="background: #E2E8F0; color: #475569; border: none; font-size: .8rem;" onclick="toggleEdit('info')">Cancelar</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
     </div>
 
     <div class="col-lg-8">
+      <form id="form-perfil" action="{{ url_for('ver_perfil') }}" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="accion" value="guardar_perfil">
 
         {% if historial_cargos %}
         <div class="card-pro mb-4" style="border-left: 5px solid var(--dorado);">
-          <div class="card-pro-header d-flex justify-content-between align-items-center" style="background: #FFFBEB; border-bottom: 1px solid #FDE68A;">
+          <div class="card-pro-header d-flex justify-content-between align-items-center flex-wrap gap-2" style="background: #FFFBEB; border-bottom: 1px solid #FDE68A;">
             <h6 style="color: #92400E; margin: 0; font-weight: 800;">
               <i class="bi bi-award-fill me-2" style="color: #D97706;"></i>Constancia de Gestión y Autoridad Académica
             </h6>
@@ -229,7 +229,7 @@
         {% endif %}
 
         <div class="card-pro mb-4">
-          <div class="card-pro-header d-flex justify-content-between align-items-center">
+          <div class="card-pro-header d-flex justify-content-between align-items-center flex-wrap gap-2">
             <h6 style="color: var(--azul-oscuro); margin:0; font-weight:700;"><i class="bi bi-mortarboard-fill me-2" style="color:var(--dorado)"></i>Grados Académicos y Titulaciones</h6>
             <button type="button" class="btn-export" style="background: white; border: 1px solid var(--azul-claro); color: var(--azul-claro); font-size: .75rem;" data-bs-toggle="modal" data-bs-target="#modalNuevoTitulo">
               <i class="bi bi-plus-lg me-1"></i> Agregar Título
@@ -268,7 +268,7 @@
         </div>
 
         <div class="card-pro mb-4">
-          <div class="card-pro-header d-flex justify-content-between align-items-center">
+          <div class="card-pro-header d-flex justify-content-between align-items-center flex-wrap gap-2">
             <h6 style="color: var(--azul-oscuro); margin:0; font-weight:700;"><i class="bi bi-file-person-fill me-2" style="color:var(--azul-claro)"></i>Currículum Oficial</h6>
             <button type="button" class="btn-export" style="background: white; border: 1px solid var(--azul-claro); color: var(--azul-claro); font-size: .75rem;" onclick="toggleEdit('cv')">
               <i class="bi bi-pencil-square me-1"></i> Editar
@@ -311,7 +311,7 @@
         </div>
 
         <div class="card-pro mb-4">
-          <div class="card-pro-header d-flex justify-content-between align-items-center">
+          <div class="card-pro-header d-flex justify-content-between align-items-center flex-wrap gap-2">
             <h6 style="color: var(--azul-oscuro); margin:0; font-weight:700;"><i class="bi bi-globe2 me-2" style="color:#0284C7"></i>Redes Académicas y Profesionales</h6>
             <button type="button" class="btn-export" style="background: white; border: 1px solid #0284C7; color: #0284C7; font-size: .75rem;" onclick="toggleEdit('redes')">
               <i class="bi bi-pencil-square me-1"></i> Editar
@@ -339,7 +339,7 @@
         </div>
 
         <div class="card-pro mb-4">
-          <div class="card-pro-header d-flex justify-content-between align-items-center">
+          <div class="card-pro-header d-flex justify-content-between align-items-center flex-wrap gap-2">
             <h6 style="color: var(--azul-oscuro); margin:0; font-weight:700;"><i class="bi bi-quote me-2" style="color:var(--dorado)"></i>Filosofía de Enseñanza</h6>
             <button type="button" class="btn-export" style="background: white; border: 1px solid var(--dorado); color: #B45309; font-size: .75rem;" onclick="toggleEdit('filo')">
               <i class="bi bi-pencil-square me-1"></i> Editar
@@ -347,8 +347,10 @@
           </div>
           <div class="card-pro-body">
             <div id="vista-filo">
-              {% if perfil and perfil.filosofia_ensenanza %}
+              {% if perfil and (perfil.filosofia_ensenanza or perfil.filosofia_url) %}
+                {% if perfil.filosofia_ensenanza %}
                 <div style="font-size: .88rem; color: #475569; background: #F8FAFC; padding: 1.2rem; border-radius: 8px; border: 1px solid var(--borde); white-space: pre-wrap; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); border-left: 4px solid var(--dorado);">{{ perfil.filosofia_ensenanza }}</div>
+                {% endif %}
                 {% if perfil.filosofia_url %}
                 <div class="mt-2">
                   <a href="{{ perfil.filosofia_url }}" target="_blank" class="btn-export" style="background: white; border: 1px solid var(--azul-claro); color: var(--azul-claro); font-size: .8rem; text-decoration: none; padding: .3rem .7rem;"><i class="bi bi-file-earmark-text me-1"></i>Ver documento adjunto</a>
@@ -379,7 +381,7 @@
         </div>
 
         <div class="card-pro mb-4">
-          <div class="card-pro-header d-flex justify-content-between align-items-center">
+          <div class="card-pro-header d-flex justify-content-between align-items-center flex-wrap gap-2">
             <h6 style="color: var(--azul-oscuro); margin:0; font-weight:700;"><i class="bi bi-trophy-fill me-2" style="color:var(--exito)"></i>Premios y Reconocimientos</h6>
             <button type="button" class="btn-export" style="background: white; border: 1px solid var(--exito); color: var(--exito); font-size: .75rem;" onclick="toggleEdit('premios')">
               <i class="bi bi-pencil-square me-1"></i> Editar
@@ -387,14 +389,15 @@
           </div>
           <div class="card-pro-body">
             <div id="vista-premios">
-              {% if perfil and perfil.premios %}
-                <div style="font-size: .88rem; color: #475569; background: #F8FAFC; padding: 1.2rem; border-radius: 8px; border: 1px solid var(--borde); white-space: pre-wrap; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);">{{ perfil.premios }}
-                  {% if perfil.premios_url %}
-                  <div class="mt-2">
-                    <a href="{{ perfil.premios_url }}" target="_blank" class="badge bg-primary text-decoration-none p-2"><i class="bi bi-file-earmark-text me-1"></i>Ver Evidencia Adjunta</a>
-                  </div>
-                  {% endif %}
+              {% if perfil and (perfil.premios or perfil.premios_url) %}
+                {% if perfil.premios %}
+                <div style="font-size: .88rem; color: #475569; background: #F8FAFC; padding: 1.2rem; border-radius: 8px; border: 1px solid var(--borde); white-space: pre-wrap; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);">{{ perfil.premios }}</div>
+                {% endif %}
+                {% if perfil.premios_url %}
+                <div class="mt-2">
+                  <a href="{{ perfil.premios_url }}" target="_blank" class="badge bg-primary text-white text-decoration-none p-2"><i class="bi bi-file-earmark-text me-1"></i>Ver Evidencia Adjunta</a>
                 </div>
+                {% endif %}
               {% else %}
                 <div class="text-center py-3" style="background: #F0FDF4; border: 1px dashed #86EFAC; border-radius: 8px;">
                   <i class="bi bi-trophy" style="font-size: 2rem; color: #86EFAC;"></i>
@@ -448,7 +451,7 @@
         </div>
         <div class="modal-footer" style="background: #F8FAFC; border-top: 1px solid var(--borde);">
           <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
-          <button type="submit" class="btn-primary-pro" style="width: auto; background-color: var(--exito);"><i class="bi bi-save me-1"></i>Actualizar Contraseña</button>
+          <button type="submit" class="btn-primary-pro" style="width: auto; background: linear-gradient(135deg, #15803D, #16A34A);"><i class="bi bi-save me-1"></i>Actualizar Contraseña</button>
         </div>
       </form>
     </div>
@@ -534,7 +537,7 @@
           </div>
 
         </div>
-        <div class="modal-footer d-flex justify-content-between align-items-center" style="background: #F8FAFC; border-top: 1px solid var(--borde);">
+        <div class="modal-footer d-flex justify-content-between align-items-center flex-wrap gap-2" style="background: #F8FAFC; border-top: 1px solid var(--borde);">
           
           <a href="#" onclick="event.preventDefault(); if(confirm('¿Estás seguro de que deseas eliminar este título definitivamente?')) { document.getElementById('form-eliminar-{{ titulo.id }}').submit(); }" class="text-danger" style="font-size: 0.8rem; text-decoration: none; font-weight: 600;">
             <i class="bi bi-trash-fill me-1"></i>Eliminar Título
