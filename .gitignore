@@ -1,5 +1,6 @@
 # ─── Credenciales y base de datos sensibles ───────────────────────────────────
 credenciales.json
+.flask_secret_key
 portafolio.db
 *.db
 *.sqlite3

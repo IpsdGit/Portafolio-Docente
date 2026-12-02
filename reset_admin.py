@@ -1,4 +1,4 @@
-import sqlite3, os, sys, io
+import sqlite3, os, sys, io, getpass
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8', errors='replace')
 from werkzeug.security import generate_password_hash
 
@@ -13,17 +13,17 @@ for u in usuarios:
     formato = "HASH OK" if (pwd.startswith('pbkdf2:') or pwd.startswith('scrypt:')) else "TEXTO PLANO"
     print(f"  [{u['id']}] {u['correo']} | {u['rol']} | {formato}")
 
-print("\n=== RESETEANDO CONTRASENAS ===")
-# Resetear admin
-con.execute("UPDATE Usuarios SET password=? WHERE correo='admin@unah.edu.hn'",
-            (generate_password_hash('Admin2026!'),))
-print("  admin@unah.edu.hn  -> Admin2026!")
+correo = input("\nCorreo de la cuenta a restablecer (Enter para salir): ").strip().lower()
+if correo:
+    nueva = getpass.getpass("Nueva contraseña (mín. 8 caracteres): ")
+    if len(nueva) < 8:
+        print("Error: la contraseña debe tener al menos 8 caracteres.")
+    else:
+        cur = con.execute("UPDATE Usuarios SET password=? WHERE correo=?", (generate_password_hash(nueva), correo))
+        con.commit()
+        if cur.rowcount:
+            print(f"Contraseña actualizada correctamente para {correo}.")
+        else:
+            print("No se encontró ninguna cuenta con ese correo.")
 
-# Resetear todos los docentes de prueba
-con.execute("UPDATE Usuarios SET password=? WHERE correo='profesor@unah.edu.hn'",
-            (generate_password_hash('Docente2026!'),))
-print("  profesor@unah.edu.hn -> Docente2026!")
-
-con.commit()
 con.close()
-print("\nListo. Credenciales actualizadas.")

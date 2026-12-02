@@ -195,6 +195,7 @@
                           <i class="bi bi-pencil-fill"></i>
                         </button>
                         <form action="{{ url_for('eliminar_evidencia', clase_id=clase.id, ev_id=ev.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('¿Seguro que deseas eliminar esta evidencia?');">
+                          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                           <button type="submit" class="btn-icon" style="background: #FEE2E2; color: #EF4444; width: 22px; height: 22px; font-size: 0.7rem;" title="Eliminar"><i class="bi bi-trash-fill"></i></button>
                         </form>
                       </div>
@@ -214,7 +215,7 @@
 
                   </div>
                 {% endfor %}
-                <button class="btn-export w-100 mt-2" style="background: white; border: 1px dashed var(--exito); color: var(--exito); font-size: 0.75rem;" onclick="abrirModalSubir('{{ tipo }}')">
+                <button class="btn-export w-100 mt-2" style="background: white; border: 1px dashed var(--exito); color: var(--exito); font-size: 0.75rem;" data-tipo="{{ tipo }}" onclick="abrirModalSubirBtn(this)">
                   <i class="bi bi-plus-lg me-1"></i> Agregar otra
                 </button>
               </div>
@@ -229,7 +230,7 @@
               
               <div class="mt-auto pt-3">
                 <span class="badge bg-light text-danger border border-danger mb-3" style="font-size: 0.65rem;"><i class="bi bi-exclamation-circle me-1"></i>Requerido</span>
-                <button class="btn-primary-pro w-100" style="padding: 0.4rem; font-size: 0.8rem; background: var(--azul-claro);" onclick="abrirModalSubir('{{ tipo }}')">
+                <button class="btn-primary-pro w-100" style="padding: 0.4rem; font-size: 0.8rem; background: var(--azul-claro);" data-tipo="{{ tipo }}" onclick="abrirModalSubirBtn(this)">
                   <i class="bi bi-upload me-1"></i> Subir Archivo
                 </button>
               </div>
@@ -264,6 +265,7 @@
                   <span class="badge bg-light text-secondary border" style="font-size: 0.75rem;"><i class="bi bi-calendar-event me-1"></i>{{ ref.fecha_registro[:10] }}</span>
                   
                   <form action="{{ url_for('eliminar_reflexion', clase_id=clase.id, ref_id=ref.id) }}" method="POST" onsubmit="return confirm('¿Seguro que deseas eliminar esta entrada del diario?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn-icon" style="background: transparent; color: #EF4444; width: 28px; height: 28px; font-size: 0.9rem;" title="Eliminar"><i class="bi bi-trash-fill"></i></button>
                   </form>
                 </div>
@@ -467,6 +469,7 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <form action="{{ url_for('editar_clase', clase_id=clase.id) }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="modal-body p-4" style="background: #F8FAFC;">
           <div class="row g-3">
             <div class="col-12">
@@ -486,6 +489,7 @@
                 <option value="Tercer Trimestre" {% if 'Tercer Trimestre' in clase.periodo %}selected{% endif %}>Tercer Trimestre</option>
                 <option value="Primer Semestre" {% if 'Primer Semestre' in clase.periodo %}selected{% endif %}>Primer Semestre</option>
                 <option value="Segundo Semestre" {% if 'Segundo Semestre' in clase.periodo %}selected{% endif %}>Segundo Semestre</option>
+                <option value="Anual" {% if 'Anual' in clase.periodo %}selected{% endif %}>Anual</option>
               </select>
             </div>
             
@@ -498,7 +502,7 @@
             <div class="col-12"><label class="form-label-pro">Nombre</label><input type="text" name="nombre_espacio" class="form-control-pro bg-white" value="{{ clase.nombre_espacio }}" required></div>
             <div class="col-md-4"><label class="form-label-pro">Código</label><input type="text" name="codigo" class="form-control-pro bg-white" value="{{ clase.codigo or '' }}"></div>
             <div class="col-md-4"><label class="form-label-pro">Sección / Horario</label><input type="text" name="seccion" class="form-control-pro bg-white" value="{{ clase.seccion or '' }}" placeholder="Ej. 0700"></div>
-            <div class="col-md-4"><label class="form-label-pro">UV / CA</label><input type="number" name="uv_ca" class="form-control-pro bg-white" value="{{ clase.uv_ca or '' }}"></div>
+            <div class="col-md-4"><label class="form-label-pro">UV / CA</label><input type="number" name="uv_ca" class="form-control-pro bg-white" value="{{ clase.uv_ca or '' }}" min="0" max="30"></div>
             <div class="col-md-6">
               <label class="form-label-pro">Modalidad</label>
               <select name="modalidad" class="form-control-pro bg-white" required>
@@ -531,6 +535,7 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <form action="{{ url_for('subir_evidencia', clase_id=clase.id) }}" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="modal-body p-4" style="background: #F8FAFC;">
           <div class="mb-form">
             <label class="form-label-pro">Categoría Obligatoria</label>
@@ -567,6 +572,7 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <form action="{{ url_for('subir_reflexion', clase_id=clase.id) }}" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="modal-body p-4" style="background: #F8FAFC;">
           <div class="alert alert-info" style="font-size: 0.85rem; border: none; background: #E0F2FE; color: #0369A1;">
             <i class="bi bi-lightbulb-fill me-1"></i> <strong>Tip:</strong> Redacta un análisis sobre el desarrollo de la clase, el rendimiento de los estudiantes o los desafíos enfrentados. Esto es fundamental para el proceso de auditoría y mejora continua.
@@ -600,6 +606,7 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <form id="formEditarEvidencia" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="modal-body p-4" style="background: #F8FAFC;">
           <div class="mb-form">
             <label class="form-label-pro">Categoría</label>
@@ -677,6 +684,10 @@
       .save()
       .then(restaurarEstiloArea)
       .catch(restaurarEstiloArea);
+  }
+
+  function abrirModalSubirBtn(btn) {
+    abrirModalSubir(btn.getAttribute('data-tipo') || '');
   }
 
   function abrirModalSubir(tipoEvidencia) {

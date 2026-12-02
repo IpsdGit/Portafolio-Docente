@@ -106,6 +106,7 @@
           <p class="text-muted" style="font-size: .85rem;">Docente Universitario</p>
 
           <form action="{{ url_for('ver_perfil') }}" method="POST" enctype="multipart/form-data" class="w-100 mt-2">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="accion" value="subir_foto">
             <input type="file" name="foto_file" class="form-control-pro mb-2" accept=".jpg,.jpeg,.png" style="font-size: .75rem; padding: .4rem;" required>
             <button type="submit" class="btn-export w-100" style="background: white; border: 1px solid var(--azul-claro); color: var(--azul-claro); font-weight: 600;">
@@ -193,6 +194,7 @@
 
     <div class="col-lg-8">
       <form id="form-perfil" action="{{ url_for('ver_perfil') }}" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="accion" value="guardar_perfil">
 
         {% if historial_cargos %}
@@ -435,6 +437,7 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <form action="{{ url_for('cambiar_password') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="modal-body p-4" style="background: #F8FAFC;">
           <div class="mb-form">
             <label class="form-label-pro">Contraseña Actual</label>
@@ -466,6 +469,7 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <form action="{{ url_for('agregar_titulo') }}" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="modal-body p-4" style="background: #F8FAFC;">
           
           <div class="mb-form">
@@ -510,6 +514,7 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <form action="{{ url_for('editar_titulo', titulo_id=titulo.id) }}" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="modal-body p-4" style="background: #F8FAFC;">
           
           <div class="mb-form">
@@ -550,7 +555,9 @@
         </div>
       </form>
       
-      <form id="form-eliminar-{{ titulo.id }}" action="{{ url_for('eliminar_titulo', titulo_id=titulo.id) }}" method="POST" style="display: none;"></form>
+      <form id="form-eliminar-{{ titulo.id }}" action="{{ url_for('eliminar_titulo', titulo_id=titulo.id) }}" method="POST" style="display: none;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      </form>
 
     </div>
   </div>

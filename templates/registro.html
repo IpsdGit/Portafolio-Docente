@@ -58,11 +58,12 @@
       {% endwith %}
 
       <form action="{{ url_for('registro') }}" method="POST" autocomplete="off" id="form-registro">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="mb-3">
           <label class="sgi-field-label" for="nombre">Nombre Completo</label>
           <div class="sgi-input-wrap">
             <i class="bi bi-person sgi-input-icon"></i>
-            <input type="text" id="nombre" name="nombre" class="sgi-input" placeholder="Ej. Juan Alberto Pérez" required minlength="3">
+            <input type="text" id="nombre" name="nombre" class="sgi-input" placeholder="Ej. Juan Alberto Pérez" value="{{ nombre_val or '' }}" required minlength="3" maxlength="120">
           </div>
         </div>
 
@@ -70,7 +71,7 @@
           <label class="sgi-field-label" for="correo">Correo Institucional</label>
           <div class="sgi-input-wrap">
             <i class="bi bi-envelope sgi-input-icon"></i>
-            <input type="email" id="correo" name="correo" class="sgi-input" placeholder="ejemplo@unah.edu.hn" required>
+            <input type="email" id="correo" name="correo" class="sgi-input" placeholder="ejemplo@unah.edu.hn" value="{{ correo_val or '' }}" required>
           </div>
           <small style="font-size: 0.71rem; color: rgba(191, 219, 254, 0.72);">Debe ser un correo con dominio .edu.hn</small>
         </div>
@@ -81,9 +82,9 @@
           <div class="sgi-input-wrap">
             <i class="bi bi-mortarboard sgi-input-icon"></i>
             <select id="carrera_id" name="carrera_id" class="sgi-input" required>
-              <option value="" disabled selected>Selecciona tu carrera...</option>
+              <option value="" disabled {% if not carrera_val %}selected{% endif %}>Selecciona tu carrera...</option>
               {% for c in carreras %}
-              <option value="{{ c.id }}">{{ c.nombre }}{% if c.facultad %} · {{ c.facultad }}{% endif %}</option>
+              <option value="{{ c.id }}" {% if carrera_val == c.id %}selected{% endif %}>{{ c.nombre }}{% if c.facultad %} · {{ c.facultad }}{% endif %}</option>
               {% endfor %}
             </select>
           </div>

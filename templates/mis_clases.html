@@ -285,6 +285,7 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <form action="{{ url_for('nueva_clase') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="modal-body p-4" style="background: #F8FAFC;">
           {% if clases %}
           <div class="mb-3 p-3 rounded-3" style="background: #EFF6FF; border: 1px solid #BFDBFE;">
@@ -363,7 +364,7 @@
             </div>
             <div class="col-md-6" id="wrap_nueva_uv">
               <label class="form-label-pro">UV / CA (Opcional)</label>
-              <input type="number" name="uv_ca" id="nueva_uv_ca" class="form-control-pro bg-white" placeholder="Ej. 4">
+              <input type="number" name="uv_ca" id="nueva_uv_ca" class="form-control-pro bg-white" placeholder="Ej. 4" min="0" max="30">
             </div>
             <div class="col-md-6" id="wrap_nueva_modalidad">
               <label class="form-label-pro">Modalidad</label>
@@ -421,7 +422,13 @@
     const wrapNat = document.getElementById('wrap_nueva_naturaleza');
     const selMod = document.getElementById('nueva_modalidad');
 
-    if (titulo) titulo.innerHTML = `<i class="bi bi-plus-circle me-2"></i>Registrar Carga Académica · ${cat}`;
+    if (titulo) {
+      titulo.textContent = '';
+      const ico = document.createElement('i');
+      ico.className = 'bi bi-plus-circle me-2';
+      titulo.appendChild(ico);
+      titulo.appendChild(document.createTextNode('Registrar Carga Académica · ' + cat));
+    }
 
     if (cat === 'Clase') {
       if (lblNombre) lblNombre.textContent = 'Nombre del Espacio de Aprendizaje';

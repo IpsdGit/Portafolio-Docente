@@ -35,22 +35,19 @@ CREATE TABLE IF NOT EXISTS Documentos (
 )
 ''')
 
-# --- Usuarios de prueba (solo si la tabla está vacía) ---
+# --- Administrador inicial (solo si la tabla está vacía) ---
 cursor.execute("SELECT COUNT(*) FROM Usuarios")
 if cursor.fetchone()[0] == 0:
+    import secrets
+    admin_pwd = os.environ.get('INIT_ADMIN_PASSWORD') or secrets.token_urlsafe(12)
     cursor.execute(
         "INSERT INTO Usuarios (nombre, correo, password, rol) VALUES (?, ?, ?, ?)",
-        ('Admin General',  'admin@unah.edu.hn',
-         generate_password_hash('Admin2026!'), 'Administrador')
+        ('Admin General', 'admin@unah.edu.hn',
+         generate_password_hash(admin_pwd), 'Administrador')
     )
-    cursor.execute(
-        "INSERT INTO Usuarios (nombre, correo, password, rol) VALUES (?, ?, ?, ?)",
-        ('Profesor Prueba', 'profesor@unah.edu.hn',
-         generate_password_hash('Docente2026!'), 'Docente')
-    )
-    print("Usuarios de prueba creados:")
-    print("  Admin    → admin@unah.edu.hn   / Admin2026!")
-    print("  Docente  → profesor@unah.edu.hn / Docente2026!")
+    print("Usuario administrador inicial creado: admin@unah.edu.hn")
+    if not os.environ.get('INIT_ADMIN_PASSWORD'):
+        print(f"  Contraseña temporal generada: {admin_pwd}  (cámbiala al iniciar sesión)")
 else:
     print("La base de datos ya tiene usuarios registrados.")
 

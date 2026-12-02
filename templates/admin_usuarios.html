@@ -196,7 +196,8 @@
                       <button type="button" class="btn-icon"
                         style="background:#F1F5F9; color:#475569; width:30px; height:30px; font-size:0.8rem;"
                         title="Restablecer Contraseña"
-                        onclick="abrirModalRestablecer({{ d.id }}, '{{ d.nombre }}')">
+                        data-id="{{ d.id }}" data-nombre="{{ d.nombre }}"
+                        onclick="abrirModalRestablecerBtn(this)">
                         <i class="bi bi-key-fill"></i>
                       </button>
                       <!-- Promover a Admin (Jefe o Coordinador) -->
@@ -204,15 +205,18 @@
                         class="btn-icon"
                         style="background:#FFFBEB; color:#D97706; width:30px; height:30px; font-size:0.8rem;"
                         title="Promover a Jefe / Coordinador (Administrador)"
-                        onclick="confirmarCambioRol({{ d.id }}, '{{ d.nombre }}', 'Administrador', '{{ d.carrera_id or '' }}')">
+                        data-id="{{ d.id }}" data-nombre="{{ d.nombre }}" data-rol="Administrador" data-carrera="{{ d.carrera_id or '' }}"
+                        onclick="confirmarCambioRolBtn(this)">
                         <i class="bi bi-arrow-up-circle-fill"></i>
                       </button>
                       <!-- Activar/Desactivar -->
-                      <form action="{{ url_for('toggle_activo_usuario', uid=d.id) }}" method="POST" style="display:inline;">
+                      <form action="{{ url_for('toggle_activo_usuario', uid=d.id) }}" method="POST" style="display:inline;"
+                            data-confirm-msg="¿{{ 'Desactivar' if d.activo else 'Activar' }} la cuenta de {{ d.nombre }}?"
+                            onsubmit="return confirmarAccionSegura(this)">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <button type="submit" class="btn-icon"
                           style="background: {% if d.activo %}#FEF2F2{% else %}#F0FDF4{% endif %}; color: {% if d.activo %}#DC2626{% else %}#16A34A{% endif %}; width:30px; height:30px; font-size:0.8rem;"
-                          title="{{ 'Desactivar cuenta' if d.activo else 'Activar cuenta' }}"
-                          onclick="return confirm('¿{{ 'Desactivar' if d.activo else 'Activar' }} la cuenta de {{ d.nombre }}?')">
+                          title="{{ 'Desactivar cuenta' if d.activo else 'Activar cuenta' }}">
                           <i class="bi bi-{% if d.activo %}toggle-on{% else %}toggle-off{% endif %}"></i>
                         </button>
                       </form>
@@ -304,7 +308,10 @@
                         class="btn btn-sm"
                         style="background:#FEF2F2; color:#DC2626; border:1px solid #FECACA; font-size:0.76rem; font-weight:700; border-radius:8px; padding:0.28rem 0.7rem;"
                         title="Cambiar a rol de Docente y registrar gestión en su perfil"
-                        onclick="confirmarCambioRol({{ a.id }}, '{{ a.nombre }}', 'Docente', '{{ a.carrera_id or '' }}', '{{ a.fecha_inicio_cargo or '' }}', '{{ a.cargo_admin or 'Autoridad Académica' }}', '{{ a.nombre_carrera or '' }}')">
+                        data-id="{{ a.id }}" data-nombre="{{ a.nombre }}" data-rol="Docente"
+                        data-carrera="{{ a.carrera_id or '' }}" data-fecha-inicio="{{ a.fecha_inicio_cargo or '' }}"
+                        data-cargo="{{ a.cargo_admin or 'Autoridad Académica' }}" data-carrera-nombre="{{ a.nombre_carrera or '' }}"
+                        onclick="confirmarCambioRolBtn(this)">
                         <i class="bi bi-arrow-down-circle-fill me-1"></i>Pasar a Docente
                       </button>
                     </div>
@@ -365,7 +372,10 @@
                           onclick="abrirModalEditarCarrera(this)">
                     <i class="bi bi-pencil-fill"></i>
                   </button>
-                  <form action="{{ url_for('eliminar_carrera', cid=c.id) }}" method="POST" onsubmit="return confirm('¿Eliminar la carrera «{{ c.nombre }}»? Los usuarios asociados no se eliminan, solo quedan sin carrera asignada.');">
+                  <form action="{{ url_for('eliminar_carrera', cid=c.id) }}" method="POST"
+                        data-confirm-msg="¿Eliminar la carrera «{{ c.nombre }}»? Los usuarios asociados no se eliminan, solo quedan sin carrera asignada."
+                        onsubmit="return confirmarAccionSegura(this)">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn-icon rojo" style="width: 28px; height: 28px; font-size: 0.75rem;" title="Eliminar carrera">
                       <i class="bi bi-trash-fill"></i>
                     </button>
@@ -396,6 +406,7 @@
             Define las categorías base de evidencias que se asignan automáticamente al crear una nueva clase. También puedes personalizar cada clase individual desde el expediente de cada docente.
           </p>
           <form action="{{ url_for('agregar_catalogo_evidencia') }}" method="POST" class="d-flex flex-wrap gap-2 mb-4">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <select name="categoria" class="form-control-pro bg-white" style="max-width: 220px;" required>
               {% for cat_opt in categorias_actividad %}
               <option value="{{ cat_opt }}">{{ cat_opt }}</option>
@@ -414,7 +425,10 @@
                   <span class="badge rounded-pill me-1" style="background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; font-size: 0.68rem;">{{ cat.categoria or 'Clase' }}</span>
                   <span style="font-size: 0.85rem; font-weight: 600; color: var(--azul-oscuro);">{{ cat.nombre }}</span>
                 </div>
-                <form action="{{ url_for('eliminar_catalogo_evidencia', cat_id=cat.id) }}" method="POST" onsubmit="return confirm('¿Eliminar «{{ cat.nombre }}» del catálogo base?');">
+                <form action="{{ url_for('eliminar_catalogo_evidencia', cat_id=cat.id) }}" method="POST"
+                      data-confirm-msg="¿Eliminar «{{ cat.nombre }}» del catálogo base?"
+                      onsubmit="return confirmarAccionSegura(this)">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" class="btn-icon rojo" style="width: 28px; height: 28px; font-size: 0.78rem;" title="Eliminar">
                     <i class="bi bi-trash-fill"></i>
                   </button>
@@ -439,6 +453,7 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <form action="{{ url_for('crear_carrera') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="modal-body p-4" style="background: #F8FAFC;">
           <div class="mb-form">
             <label class="form-label-pro">Nombre de la Carrera</label>
@@ -467,6 +482,7 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <form id="formEditarCarrera" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="modal-body p-4" style="background: #F8FAFC;">
           <div class="mb-form">
             <label class="form-label-pro">Nombre de la Carrera</label>
@@ -495,6 +511,7 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <form id="formAsignarCarrera" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="modal-body p-4" style="background: #F8FAFC;">
           <p style="font-size: 0.85rem; color: #475569; margin-bottom: 1rem;">
             Usuario: <strong id="asignar-nombre-usuario" style="color: var(--azul-oscuro);"></strong>
@@ -544,6 +561,7 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <form action="{{ url_for('crear_admin') }}" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="modal-body p-4" style="background: #F8FAFC;">
 
           <!-- Opción A: Promover docente existente -->
@@ -633,6 +651,7 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <form id="form-cambiar-rol" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <input type="hidden" name="nuevo_rol" id="input-nuevo-rol">
         <div class="modal-body p-4" style="background: #FFFBEB;">
           <p id="texto-confirmacion" style="color: #1E293B; font-size: 0.9rem; margin-bottom: 1rem;"></p>
@@ -704,6 +723,7 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <form id="form-restablecer-pass" method="POST">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="modal-body p-4" style="background: #F8FAFC;">
           <p style="font-size: 0.85rem; color: #475569; margin-bottom: 1rem;">
             Establece una nueva contraseña para <strong id="nombre-usuario-restablecer" style="color: var(--azul-oscuro);"></strong>.
@@ -726,7 +746,27 @@
 </div>
 
 <script>
-  // Confirmar cambio de rol dinámico
+  // Wrappers seguros con atributos data-* (previenen XSS en onclick)
+  function confirmarCambioRolBtn(btn) {
+    confirmarCambioRol(
+      btn.getAttribute('data-id'),
+      btn.getAttribute('data-nombre') || '',
+      btn.getAttribute('data-rol') || '',
+      btn.getAttribute('data-carrera') || '',
+      btn.getAttribute('data-fecha-inicio') || '',
+      btn.getAttribute('data-cargo') || '',
+      btn.getAttribute('data-carrera-nombre') || ''
+    );
+  }
+
+  function abrirModalRestablecerBtn(btn) {
+    abrirModalRestablecer(
+      btn.getAttribute('data-id'),
+      btn.getAttribute('data-nombre') || ''
+    );
+  }
+
+  // Confirmar cambio de rol dinámico (construcción DOM segura sin innerHTML de datos de usuario)
   function confirmarCambioRol(uid, nombre, nuevoRol, carreraId, fechaInicioCargo, cargoActual, carreraNombre) {
     const textoEl = document.getElementById('texto-confirmacion');
     const formEl = document.getElementById('form-cambiar-rol');
@@ -740,9 +780,14 @@
 
     inputRol.value = nuevoRol;
     formEl.action = `/admin/usuarios/${uid}/cambiar_rol`;
+    textoEl.textContent = '';
 
     if (nuevoRol === 'Administrador') {
-      textoEl.innerHTML = `Promover a <strong>${nombre}</strong> a autoridad de carrera. Solo tendrá acceso al bloque de docentes de la carrera asignada:`;
+      const strongNom = document.createElement('strong');
+      strongNom.textContent = nombre;
+      textoEl.appendChild(document.createTextNode('Promover a '));
+      textoEl.appendChild(strongNom);
+      textoEl.appendChild(document.createTextNode(' a autoridad de carrera. Solo tendrá acceso al bloque de docentes de la carrera asignada:'));
       btnEl.innerHTML = '<i class="bi bi-arrow-up-circle-fill me-1"></i>Promover a Autoridad';
       btnEl.style.background = 'linear-gradient(135deg, #B45309, #D97706)';
       bloqueAdmin.style.display = 'block';
@@ -754,7 +799,15 @@
       const inpIni = document.getElementById('rol-fecha-inicio-cargo');
       if (inpIni) inpIni.value = hoyIso;
     } else {
-      textoEl.innerHTML = `¿Deseas volver a <strong>${nombre}</strong> al rol de <strong>Docente</strong>? Conservará su carrera asignada y quedará registrada su gestión administrativa en su perfil:`;
+      const strongNom = document.createElement('strong');
+      strongNom.textContent = nombre;
+      const strongRol = document.createElement('strong');
+      strongRol.textContent = 'Docente';
+      textoEl.appendChild(document.createTextNode('¿Deseas volver a '));
+      textoEl.appendChild(strongNom);
+      textoEl.appendChild(document.createTextNode(' al rol de '));
+      textoEl.appendChild(strongRol);
+      textoEl.appendChild(document.createTextNode('? Conservará su carrera asignada y quedará registrada su gestión administrativa en su perfil:'));
       btnEl.innerHTML = '<i class="bi bi-arrow-down-circle-fill me-1"></i>Pasar a Docente y Registrar Gestión';
       btnEl.style.background = 'linear-gradient(135deg, #DC2626, #EF4444)';
       bloqueAdmin.style.display = 'none';

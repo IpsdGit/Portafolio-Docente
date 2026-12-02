@@ -323,7 +323,10 @@
                     </div>
                     <small class="text-muted" style="font-size: 0.72rem;">Agrega o quita evidencias requeridas específicamente para esta carga académica.</small>
                   </div>
-                  <form action="{{ url_for('admin_eliminar_clase', clase_id=clase.id) }}" method="POST" onsubmit="return confirm('¿Seguro que deseas eliminar la clase «{{ clase.nombre_espacio }} ({{ clase.periodo }})» y TODAS sus evidencias y reflexiones? Esta acción no se puede deshacer.');">
+                  <form action="{{ url_for('admin_eliminar_clase', clase_id=clase.id) }}" method="POST"
+                        data-confirm-msg="¿Seguro que deseas eliminar la clase «{{ clase.nombre_espacio }} ({{ clase.periodo }})» y TODAS sus evidencias y reflexiones? Esta acción no se puede deshacer."
+                        onsubmit="return confirmarAccionSegura(this)">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn btn-sm" style="background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA; font-size: 0.75rem; font-weight: 700; border-radius: 8px; padding: 0.3rem 0.75rem;">
                       <i class="bi bi-trash3-fill me-1"></i>Eliminar Clase
                     </button>
@@ -333,7 +336,10 @@
                   {% for t_cat in clase.tipos_evidencia %}
                   <span class="d-inline-flex align-items-center gap-1 px-2 py-1 rounded-pill" style="background: #EFF6FF; border: 1px solid #BFDBFE; color: #1E3A8A; font-size: 0.74rem; font-weight: 600;">
                     {{ t_cat }}
-                    <form action="{{ url_for('eliminar_tipo_evidencia_clase', clase_id=clase.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('¿Quitar la categoría «{{ t_cat }}» de esta clase?');">
+                    <form action="{{ url_for('eliminar_tipo_evidencia_clase', clase_id=clase.id) }}" method="POST" style="display:inline;"
+                          data-confirm-msg="¿Quitar la categoría «{{ t_cat }}» de esta clase?"
+                          onsubmit="return confirmarAccionSegura(this)">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                       <input type="hidden" name="nombre_tipo" value="{{ t_cat }}">
                       <button type="submit" style="border:none; background:none; color:#DC2626; padding:0 0.15rem; font-weight:800; line-height:1; cursor:pointer;" title="Quitar categoría de esta clase">&times;</button>
                     </form>
@@ -341,6 +347,7 @@
                   {% endfor %}
                 </div>
                 <form action="{{ url_for('agregar_tipo_evidencia_clase', clase_id=clase.id) }}" method="POST" class="d-flex flex-wrap gap-2 align-items-center">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <input type="text" name="nombre_tipo" list="catalogoEvidenciasList" class="form-control-pro bg-white" placeholder="Escribe o elige una nueva categoría para esta clase..." style="max-width: 380px; padding: 0.35rem 0.75rem; font-size: 0.8rem;" required>
                   <button type="submit" class="btn-export" style="padding: 0.38rem 0.85rem; font-size: 0.78rem;">
                     <i class="bi bi-plus-circle me-1"></i>Agregar a esta clase
@@ -456,6 +463,7 @@
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
         </div>
         <form action="{{ url_for('evaluar_evidencia', ev_id=ev.id) }}" method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="modal-body p-4" style="background: #F8FAFC;">
             
             <div style="background: white; border: 1px solid var(--borde); border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem;">

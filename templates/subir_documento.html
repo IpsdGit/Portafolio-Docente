@@ -152,10 +152,13 @@
               <td>
                 <span class="badge-pro badge-{{ doc.estado|lower }}">{{ doc.estado }}</span>
                 {% if doc.comentario_admin %}
-                <!-- MEJORA 2: ícono clickeable que abre modal de comentario -->
+                <!-- MEJORA 2: ícono clickeable que abre modal de comentario (seguro vía data-*) -->
                 <button type="button"
                   class="btn-comentario-admin ms-1"
-                  onclick="abrirComentario('{{ doc.nombre_actividad|replace("'","\\'")|replace('"', '&quot;') }}', '{{ doc.estado }}', `{{ doc.comentario_admin|replace('`','\\`') }}`)"
+                  data-nombre="{{ doc.nombre_actividad }}"
+                  data-estado="{{ doc.estado }}"
+                  data-comentario="{{ doc.comentario_admin }}"
+                  onclick="abrirComentarioBtn(this)"
                   title="Ver comentario del administrador"
                   style="background: none; border: none; padding: 0; cursor: pointer; vertical-align: middle;">
                   <i class="bi bi-chat-dots-fill"></i>
@@ -167,8 +170,13 @@
                   <i class="bi bi-eye-fill"></i>
                 </a>
               </td>
-              <!-- MEJORA 1: Botón Editar -->
+              <!-- MEJORA 1: Botón Editar (bloqueado si ya fue Aprobado) -->
               <td class="text-center">
+                {% if doc.estado == 'Aprobado' %}
+                <span class="btn-icon verde" style="width:30px; height:30px; font-size:0.8rem; cursor:default; opacity:0.85;" title="Certificado aprobado y verificado (no editable)">
+                  <i class="bi bi-patch-check-fill"></i>
+                </span>
+                {% else %}
                 <button type="button"
                   class="btn-icon"
                   style="background:#FFFBEB; color:#D97706; width:30px; height:30px; font-size:0.8rem;"
@@ -177,6 +185,7 @@
                   data-bs-target="#modalEditar{{ doc.id }}">
                   <i class="bi bi-pencil-fill"></i>
                 </button>
+                {% endif %}
               </td>
             </tr>
             {% endfor %}
@@ -199,6 +208,7 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <form action="{{ url_for('procesar_subida') }}" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="modal-body p-4" style="background: #F8FAFC;">
           <div class="mb-form">
             <label class="form-label-pro">Nombre de la Actividad</label>
@@ -230,7 +240,7 @@
             </div>
             <div class="col-md-6">
               <label class="form-label-pro">Horas Acreditadas</label>
-              <input type="number" name="horas" class="form-control-pro bg-white" placeholder="Ej. 40" required>
+              <input type="number" name="horas" class="form-control-pro bg-white" placeholder="Ej. 40" min="1" max="2000" required>
             </div>
           </div>
           <div class="mb-form">
@@ -247,8 +257,8 @@
   </div>
 </div>
 
-<!-- ─── MODALES: Editar certificado (uno por documento) ─── -->
-{% for doc in documentos %}
+<!-- ─── MODALES: Editar certificado (solo Pendiente o Rechazado) ─── -->
+{% for doc in documentos if doc.estado != 'Aprobado' %}
 <div class="modal fade" id="modalEditar{{ doc.id }}" tabindex="-1">
   <div class="modal-dialog modal-lg">
     <div class="modal-content border-0" style="border-radius: 14px; overflow: hidden;">
@@ -259,6 +269,7 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <form action="{{ url_for('editar_certificado', doc_id=doc.id) }}" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="modal-body p-4" style="background: #F8FAFC;">
 
           <!-- Estado actual (info) -->
@@ -311,7 +322,7 @@
             <div class="col-md-6">
               <label class="form-label-pro">Horas Acreditadas</label>
               <input type="number" name="horas" class="form-control-pro bg-white"
-                     value="{{ doc.horas }}" required>
+                     value="{{ doc.horas }}" min="1" max="2000" required>
             </div>
           </div>
 
@@ -425,24 +436,36 @@
     }
   }
 
-  // Mejora 2: abrir modal de comentario con datos dinámicos
+  // Mejora 2: abrir modal de comentario con atributos data-* y nodos DOM seguros (sin XSS)
+  function abrirComentarioBtn(btn) {
+    abrirComentario(
+      btn.getAttribute('data-nombre') || '',
+      btn.getAttribute('data-estado') || '',
+      btn.getAttribute('data-comentario') || ''
+    );
+  }
+
   function abrirComentario(nombreDoc, estado, comentario) {
     document.getElementById('comentario-nombre-doc').textContent = nombreDoc;
     document.getElementById('comentario-texto-admin').textContent = comentario;
 
-    // Estado badge
     const estadoEl = document.getElementById('comentario-estado-doc');
+    estadoEl.textContent = '';
     const colorMap = {
       'Aprobado': { bg: '#DCFCE7', color: '#166534', border: '#86EFAC' },
       'Rechazado': { bg: '#FEE2E2', color: '#991B1B', border: '#FCA5A5' },
       'Pendiente': { bg: '#FEF3C7', color: '#92400E', border: '#FCD34D' }
     };
     const c = colorMap[estado] || { bg: '#F1F5F9', color: '#475569', border: '#CBD5E1' };
-    estadoEl.innerHTML = `<span style="display:inline-flex; align-items:center; gap:0.3rem; background:${c.bg}; color:${c.color}; border:1px solid ${c.border}; border-radius:20px; padding:0.2rem 0.7rem; font-size:0.75rem; font-weight:700;">
-      <span style="width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block;"></span>${estado}
-    </span>`;
+    const pill = document.createElement('span');
+    pill.setAttribute('style', `display:inline-flex; align-items:center; gap:0.3rem; background:${c.bg}; color:${c.color}; border:1px solid ${c.border}; border-radius:20px; padding:0.2rem 0.7rem; font-size:0.75rem; font-weight:700;`);
+    const dot = document.createElement('span');
+    dot.setAttribute('style', 'width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block;');
+    pill.appendChild(dot);
+    pill.appendChild(document.createTextNode(estado));
+    estadoEl.appendChild(pill);
 
-    var modal = new bootstrap.Modal(document.getElementById('modalComentarioAdmin'));
+    var modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalComentarioAdmin'));
     modal.show();
   }
 </script>

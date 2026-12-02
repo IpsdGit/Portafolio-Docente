@@ -1,6 +1,9 @@
 import os
 import csv
 import io
+import hmac
+import time
+import secrets
 import sqlite3
 from datetime import datetime
 from flask import (Flask, render_template, request, session,
@@ -18,8 +21,32 @@ app = Flask(__name__,
             template_folder=os.path.join(BASE_DIR, 'templates'), 
             static_folder=os.path.join(BASE_DIR, 'static'))
 
-app.secret_key = os.environ.get('FLASK_SECRET_KEY', 'portafolio_unah_dev_2026_s3cr3t!')
+def _obtener_secret_key():
+    env_key = os.environ.get('FLASK_SECRET_KEY', '').strip()
+    if env_key:
+        return env_key
+    key_file = os.path.join(BASE_DIR, '.flask_secret_key')
+    try:
+        if os.path.exists(key_file):
+            with open(key_file, 'r', encoding='utf-8') as f:
+                saved = f.read().strip()
+                if len(saved) >= 32:
+                    return saved
+        nueva = secrets.token_hex(32)
+        with open(key_file, 'w', encoding='utf-8') as f:
+            f.write(nueva)
+        return nueva
+    except Exception:
+        return secrets.token_hex(32)
+
+app.secret_key = _obtener_secret_key()
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024   # 16 MB máximo
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['SESSION_COOKIE_SECURE'] = (
+    bool(os.environ.get('PYTHONANYWHERE_DOMAIN'))
+    or os.environ.get('FLASK_COOKIE_SECURE', '').lower() in ('1', 'true')
+)
 DB_PATH  = os.path.join(BASE_DIR, 'portafolio.db')
 
 # --- AUTO-PARCHES ACUMULADOS ---
@@ -179,6 +206,32 @@ try:
     _conn.commit()
     _conn.close()
 except Exception as e: print("Error en parche V4:", e)
+
+# Parche Seguridad F1: Tabla de control de intentos (rate limiting) e índices de rendimiento
+try:
+    _conn = sqlite3.connect(DB_PATH)
+    _conn.execute("""
+        CREATE TABLE IF NOT EXISTS IntentosAuth (
+            llave TEXT PRIMARY KEY,
+            intentos INTEGER DEFAULT 0,
+            bloqueado_hasta REAL DEFAULT 0,
+            ultimo_intento REAL DEFAULT 0
+        )
+    """)
+    for _idx_sql in [
+        "CREATE INDEX IF NOT EXISTS idx_docs_usuario ON Documentos(usuario_id)",
+        "CREATE INDEX IF NOT EXISTS idx_clases_usuario ON MisClases(usuario_id)",
+        "CREATE INDEX IF NOT EXISTS idx_evidencias_clase ON EvidenciasClase(clase_id)",
+        "CREATE INDEX IF NOT EXISTS idx_reflexiones_clase ON ReflexionesClase(clase_id)",
+        "CREATE INDEX IF NOT EXISTS idx_usuarios_carrera ON Usuarios(carrera_id)",
+    ]:
+        try:
+            _conn.execute(_idx_sql)
+        except Exception:
+            pass
+    _conn.commit()
+    _conn.close()
+except Exception as e: print("Error en parche Seguridad F1:", e)
 # ------------------------------------------------------------------------
 
 TIPOS_FORMACION = ['Taller', 'Seminario', 'Diplomado', 'Posgrado', 'Congreso', 'Jornada Pedagógica', 'Curso en Línea (MOOC)', 'Práctica Docente', 'Otro']
@@ -242,8 +295,25 @@ try:
     _conn.close()
 except Exception as e: print("Error sembrando CatalogoEvidencias:", e)
 
-# SOLUCIÓN: Agregamos Word (.doc, .docx) y Excel (.xls, .xlsx) a los permisos
+# Validación estricta de archivos (extensiones por categoría, firma binaria y MIME fijo del servidor)
+EXTENSIONES_IMAGEN     = {'jpg', 'jpeg', 'png'}
+EXTENSIONES_PDF_IMG    = {'pdf', 'jpg', 'jpeg', 'png'}
+EXTENSIONES_DOC_FILO   = {'pdf', 'doc', 'docx'}
 EXTENSIONES_PERMITIDAS = {'pdf', 'jpg', 'jpeg', 'png', 'doc', 'docx', 'xls', 'xlsx'}
+
+MIME_POR_EXTENSION = {
+    'pdf':  'application/pdf',
+    'jpg':  'image/jpeg',
+    'jpeg': 'image/jpeg',
+    'png':  'image/png',
+    'doc':  'application/msword',
+    'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'xls':  'application/vnd.ms-excel',
+    'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+}
+
+ESTADOS_CERTIFICADO    = ('Pendiente', 'Aprobado', 'Rechazado')
+ESTADOS_EVAL_EVIDENCIA = ('Sin Revisar', 'Excelente', 'Con Observaciones', 'Debe Mejorar')
 
 cred_path = os.path.join(BASE_DIR, 'credenciales.json')
 if not firebase_admin._apps:
@@ -258,12 +328,164 @@ def obtener_conexion():
     con.row_factory = sqlite3.Row
     return con
 
-def extension_permitida(filename):
-    return ('.' in filename and filename.rsplit('.', 1)[1].lower() in EXTENSIONES_PERMITIDAS)
+def extension_permitida(filename, extensiones_validas=EXTENSIONES_PERMITIDAS):
+    return (
+        bool(filename)
+        and '.' in filename
+        and filename.rsplit('.', 1)[1].lower() in extensiones_validas
+    )
+
+def validar_archivo_seguro(archivo, extensiones_validas=EXTENSIONES_PERMITIDAS):
+    """Valida extensión y firma binaria real (magic bytes) sin confiar en el Content-Type del cliente."""
+    if not archivo or not archivo.filename:
+        return False, None, 'No se seleccionó ningún archivo.'
+    if not extension_permitida(archivo.filename, extensiones_validas):
+        return False, None, 'Extensión de archivo no permitida para este campo.'
+    ext = archivo.filename.rsplit('.', 1)[1].lower()
+    pos = archivo.stream.tell()
+    header = archivo.stream.read(16)
+    archivo.stream.seek(pos)
+    if not header:
+        return False, None, 'El archivo está vacío.'
+
+    valido = False
+    if ext == 'pdf':
+        valido = header.startswith(b'%PDF-')
+    elif ext in ('jpg', 'jpeg'):
+        valido = header.startswith(b'\xff\xd8\xff')
+    elif ext == 'png':
+        valido = header.startswith(b'\x89PNG\r\n\x1a\n')
+    elif ext in ('docx', 'xlsx'):
+        valido = header.startswith(b'PK\x03\x04') or header.startswith(b'PK\x05\x06')
+    elif ext in ('doc', 'xls'):
+        valido = header.startswith(b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1')
+
+    if not valido:
+        return False, None, f'El contenido del archivo no corresponde a un archivo .{ext} válido.'
+    return True, ext, ''
+
+def parsear_horas_validas(raw_val):
+    try:
+        horas = int(str(raw_val).strip())
+    except (ValueError, TypeError):
+        return None
+    if horas < 1 or horas > 2000:
+        return None
+    return horas
+
+def parsear_uv_valido(raw_val):
+    txt = str(raw_val or '').strip()
+    if txt == '':
+        return ''
+    try:
+        uv = int(txt)
+    except (ValueError, TypeError):
+        return None
+    if uv < 0 or uv > 30:
+        return None
+    return str(uv)
+
+def obtener_ip_cliente():
+    xff = request.headers.get('X-Forwarded-For', '').strip()
+    if xff:
+        return xff.split(',')[0].strip()[:64]
+    return (request.remote_addr or 'local')[:64]
+
+def segundos_bloqueo_auth(llave):
+    try:
+        ahora = time.time()
+        con = obtener_conexion()
+        row = con.execute("SELECT bloqueado_hasta FROM IntentosAuth WHERE llave = ?", (llave,)).fetchone()
+        con.close()
+        if row and row['bloqueado_hasta'] and row['bloqueado_hasta'] > ahora:
+            return int(row['bloqueado_hasta'] - ahora) + 1
+    except Exception:
+        pass
+    return 0
+
+def registrar_intento_auth(llave, max_intentos=5, ventana_seg=900, bloqueo_seg=900):
+    try:
+        ahora = time.time()
+        con = obtener_conexion()
+        row = con.execute("SELECT intentos, ultimo_intento FROM IntentosAuth WHERE llave = ?", (llave,)).fetchone()
+        if row and (ahora - (row['ultimo_intento'] or 0)) <= ventana_seg:
+            nuevos = (row['intentos'] or 0) + 1
+        else:
+            nuevos = 1
+        bloqueo = (ahora + bloqueo_seg) if nuevos >= max_intentos else 0
+        con.execute("""
+            INSERT INTO IntentosAuth (llave, intentos, bloqueado_hasta, ultimo_intento)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(llave) DO UPDATE SET
+                intentos = excluded.intentos,
+                bloqueado_hasta = excluded.bloqueado_hasta,
+                ultimo_intento = excluded.ultimo_intento
+        """, (llave, nuevos, bloqueo, ahora))
+        con.commit()
+        con.close()
+        return nuevos
+    except Exception:
+        return 0
+
+def limpiar_intentos_auth(llave):
+    try:
+        con = obtener_conexion()
+        con.execute("DELETE FROM IntentosAuth WHERE llave = ?", (llave,))
+        con.commit()
+        con.close()
+    except Exception:
+        pass
+
+def generar_csrf_token():
+    token = session.get('csrf_token')
+    if not token:
+        token = secrets.token_urlsafe(32)
+        session['csrf_token'] = token
+    return token
+
+@app.before_request
+def proteccion_csrf():
+    if request.method in ('POST', 'PUT', 'DELETE', 'PATCH'):
+        token_sesion = session.get('csrf_token', '')
+        token_enviado = request.form.get('csrf_token') or request.headers.get('X-CSRFToken', '')
+        if not token_sesion or not token_enviado or not hmac.compare_digest(str(token_sesion), str(token_enviado)):
+            return Response(
+                'Solicitud rechazada por seguridad (token CSRF inválido o expirado). Vuelve atrás, recarga la página e inténtalo de nuevo.',
+                status=403,
+                mimetype='text/plain; charset=utf-8'
+            )
+
+@app.after_request
+def agregar_cabeceras_seguridad(response):
+    response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+    response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+    response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+    response.headers.setdefault('Permissions-Policy', 'geolocation=(), microphone=(), camera=()')
+    return response
 
 def requiere_login(rol=None):
-    if 'usuario_id' not in session: return False
-    if rol and session.get('rol') != rol: return False
+    uid = session.get('usuario_id')
+    if not uid:
+        return False
+    try:
+        con = obtener_conexion()
+        u = con.execute(
+            "SELECT id, nombre, correo, rol, IFNULL(activo, 1) AS activo FROM Usuarios WHERE id = ?",
+            (uid,)
+        ).fetchone()
+        con.close()
+    except Exception:
+        return False
+    if not u or u['activo'] == 0:
+        session.clear()
+        flash('Tu cuenta ha sido desactivada o la sesión ya no es válida.', 'danger')
+        return False
+    # Sincronizar cambios de rol/datos hechos por un administrador en tiempo real
+    session['nombre'] = u['nombre']
+    session['correo'] = u['correo']
+    session['rol']    = u['rol']
+    if rol and u['rol'] != rol:
+        return False
     return True
 
 # Correos con acceso a Gestión de Usuarios (Super Admins)
@@ -349,15 +571,26 @@ def admin_puede_ver_docente(con, scope, docente_id):
 # Inyectar variables globales en los templates
 @app.context_processor
 def inject_superadmin():
-    return dict(es_superadmin=es_superadmin(), super_admin_emails=SUPER_ADMIN_EMAILS, categorias_actividad=CATEGORIAS_ACTIVIDAD)
+    return dict(
+        es_superadmin=es_superadmin(),
+        super_admin_emails=SUPER_ADMIN_EMAILS,
+        categorias_actividad=CATEGORIAS_ACTIVIDAD,
+        csrf_token=generar_csrf_token
+    )
 
-def subir_a_firebase(archivo, carpeta):
+def subir_a_firebase(archivo, carpeta, extensiones_validas=EXTENSIONES_PERMITIDAS):
     from werkzeug.utils import secure_filename
-    nombre_seguro = secure_filename(archivo.filename)
+    ok, ext, err = validar_archivo_seguro(archivo, extensiones_validas)
+    if not ok:
+        raise ValueError(err)
+    nombre_seguro = secure_filename(archivo.filename) or f"archivo.{ext}"
     timestamp     = datetime.now().strftime('%Y%m%d_%H%M%S')
-    ruta_firebase = f"{carpeta}/{timestamp}_{nombre_seguro}"
+    sufijo_rand   = secrets.token_hex(4)
+    ruta_firebase = f"{carpeta}/{timestamp}_{sufijo_rand}_{nombre_seguro}"
     blob = bucket.blob(ruta_firebase)
-    blob.upload_from_string(archivo.read(), content_type=archivo.content_type)
+    contenido = archivo.read()
+    mime_seguro = MIME_POR_EXTENSION.get(ext, 'application/octet-stream')
+    blob.upload_from_string(contenido, content_type=mime_seguro)
     blob.make_public()
     return blob.public_url
 
@@ -389,10 +622,21 @@ def index():
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
-    if 'usuario_id' in session: return redirect(url_for('panel_admin') if session['rol'] == 'Administrador' else url_for('ver_perfil'))
+    if 'usuario_id' in session and requiere_login():
+        return redirect(url_for('panel_admin') if session['rol'] == 'Administrador' else url_for('ver_perfil'))
     if request.method == 'POST':
         correo   = request.form.get('correo', '').strip().lower()
         password = request.form.get('password', '')
+        ip = obtener_ip_cliente()
+        llave_cuenta = f"login:{ip}:{correo}"
+        llave_ip     = f"login_ip:{ip}"
+
+        bloqueo_seg = max(segundos_bloqueo_auth(llave_cuenta), segundos_bloqueo_auth(llave_ip))
+        if bloqueo_seg > 0:
+            mins = max(1, (bloqueo_seg + 59) // 60)
+            flash(f'Demasiados intentos fallidos. Espera {mins} minuto(s) antes de volver a intentar.', 'danger')
+            return render_template('login.html')
+
         try:
             con = obtener_conexion()
             usuario = con.execute("SELECT * FROM Usuarios WHERE correo = ?", (correo,)).fetchone()
@@ -404,13 +648,19 @@ def login():
             if 'activo' in usuario.keys() and usuario['activo'] == 0:
                 flash('Tu cuenta se encuentra desactivada. Contacta al administrador.', 'danger')
                 return render_template('login.html')
+            limpiar_intentos_auth(llave_cuenta)
+            limpiar_intentos_auth(llave_ip)
+            session.clear()
             session['usuario_id'] = usuario['id']
             session['nombre']     = usuario['nombre']
             session['correo']     = usuario['correo']
             session['rol']        = usuario['rol']
+            session['csrf_token'] = secrets.token_urlsafe(32)
             session.permanent     = True
             return redirect(url_for('panel_admin') if usuario['rol'] == 'Administrador' else url_for('ver_perfil'))
         else:
+            registrar_intento_auth(llave_cuenta, max_intentos=5, ventana_seg=900, bloqueo_seg=900)
+            registrar_intento_auth(llave_ip, max_intentos=15, ventana_seg=900, bloqueo_seg=900)
             flash('Correo o contraseña incorrectos.', 'danger')
     return render_template('login.html')
 
@@ -424,6 +674,14 @@ def registro():
         carreras = []
 
     if request.method == 'POST':
+        ip = obtener_ip_cliente()
+        llave_reg = f"reg_ip:{ip}"
+        bloqueo_seg = segundos_bloqueo_auth(llave_reg)
+        if bloqueo_seg > 0:
+            mins = max(1, (bloqueo_seg + 59) // 60)
+            flash(f'Has superado el límite temporal de registros. Intenta de nuevo en {mins} minuto(s).', 'warning')
+            return render_template('registro.html', carreras=carreras)
+
         nombre     = request.form.get('nombre', '').strip()
         correo     = request.form.get('correo', '').strip().lower()
         password   = request.form.get('password', '')
@@ -431,20 +689,21 @@ def registro():
         carrera_id = request.form.get('carrera_id', '').strip()
         carrera_val = int(carrera_id) if carrera_id.isdigit() else None
 
-        if len(nombre) < 3 or not correo.endswith('.edu.hn') or len(password) < 8 or password != password2:
+        if len(nombre) < 3 or len(nombre) > 120 or not correo.endswith('.edu.hn') or len(password) < 8 or password != password2:
             flash('Revisa los requisitos del formulario.', 'warning')
-            return render_template('registro.html', carreras=carreras)
+            return render_template('registro.html', carreras=carreras, nombre_val=nombre, correo_val=correo, carrera_val=carrera_val)
 
         if carreras and not carrera_val:
             flash('Por favor selecciona la carrera a la que perteneces.', 'warning')
-            return render_template('registro.html', carreras=carreras)
+            return render_template('registro.html', carreras=carreras, nombre_val=nombre, correo_val=correo, carrera_val=carrera_val)
 
         try:
             con = obtener_conexion()
             if con.execute("SELECT id FROM Usuarios WHERE correo = ?", (correo,)).fetchone():
                 con.close()
-                flash('Este correo ya está registrado.', 'warning')
-                return render_template('registro.html', carreras=carreras)
+                registrar_intento_auth(llave_reg, max_intentos=10, ventana_seg=3600, bloqueo_seg=3600)
+                flash('No se pudo completar el registro con este correo. Si ya tienes cuenta, inicia sesión.', 'warning')
+                return render_template('registro.html', carreras=carreras, nombre_val=nombre, correo_val=correo, carrera_val=carrera_val)
             hashed = generate_password_hash(password)
             con.execute(
                 "INSERT INTO Usuarios (nombre, correo, password, rol, activo, carrera_id) VALUES (?, ?, ?, 'Docente', 1, ?)",
@@ -452,9 +711,10 @@ def registro():
             )
             con.commit()
             con.close()
+            registrar_intento_auth(llave_reg, max_intentos=10, ventana_seg=3600, bloqueo_seg=3600)
         except Exception:
             flash('Error al crear la cuenta.', 'danger')
-            return render_template('registro.html', carreras=carreras)
+            return render_template('registro.html', carreras=carreras, nombre_val=nombre, correo_val=correo, carrera_val=carrera_val)
 
         flash('¡Cuenta creada exitosamente!', 'success')
         return redirect(url_for('login'))
@@ -470,18 +730,26 @@ def logout():
 def cambiar_password():
     if not requiere_login(): return redirect(url_for('login'))
     uid = session['usuario_id']
+    llave_pwd = f"pwd:{uid}"
+    bloqueo_seg = segundos_bloqueo_auth(llave_pwd)
+    if bloqueo_seg > 0:
+        mins = max(1, (bloqueo_seg + 59) // 60)
+        flash(f'Demasiados intentos incorrectos al cambiar contraseña. Intenta en {mins} minuto(s).', 'danger')
+        return redirect(request.referrer or url_for('ver_perfil'))
+
     actual = request.form.get('password_actual', '')
     nuevo = request.form.get('nuevo_password', '')
     confirmar = request.form.get('confirmar_password', '')
 
     if nuevo != confirmar or len(nuevo) < 8:
-        flash('Verifica las contraseñas nuevas.', 'warning')
+        flash('Verifica las contraseñas nuevas (mínimo 8 caracteres y deben coincidir).', 'warning')
         return redirect(request.referrer or url_for('ver_perfil'))
 
     try:
         con = obtener_conexion()
         usuario = con.execute("SELECT password FROM Usuarios WHERE id = ?", (uid,)).fetchone()
         if not usuario or not check_password_hash(usuario['password'], actual):
+            registrar_intento_auth(llave_pwd, max_intentos=5, ventana_seg=900, bloqueo_seg=900)
             flash('La contraseña actual es incorrecta.', 'danger')
             con.close()
             return redirect(request.referrer or url_for('ver_perfil'))
@@ -489,6 +757,7 @@ def cambiar_password():
         con.execute("UPDATE Usuarios SET password = ? WHERE id = ?", (nuevo_hash, uid))
         con.commit()
         con.close()
+        limpiar_intentos_auth(llave_pwd)
         flash('¡Contraseña actualizada exitosamente!', 'success')
     except Exception:
         flash('Error al actualizar la contraseña.', 'danger')
@@ -506,9 +775,10 @@ def ver_perfil():
         accion = request.form.get('accion', 'guardar_perfil')
         if accion == 'subir_foto':
             foto = request.files.get('foto_file')
-            if foto and foto.filename != '' and extension_permitida(foto.filename):
+            ok_foto, _, err_foto = validar_archivo_seguro(foto, EXTENSIONES_IMAGEN)
+            if ok_foto:
                 try:
-                    url_foto = subir_a_firebase(foto, f'fotos_perfil/docente_{uid}')
+                    url_foto = subir_a_firebase(foto, f'fotos_perfil/docente_{uid}', EXTENSIONES_IMAGEN)
                     con = obtener_conexion()
                     existe = con.execute("SELECT id FROM PerfilDocente WHERE usuario_id=?", (uid,)).fetchone()
                     if existe: con.execute("UPDATE PerfilDocente SET foto_url=? WHERE usuario_id=?", (url_foto, uid))
@@ -517,23 +787,13 @@ def ver_perfil():
                     con.close()
                     flash('¡Foto de perfil actualizada!', 'success')
                 except Exception as e: flash(f'Error al subir foto: {str(e)}', 'danger')
-            else: flash('Archivo de imagen inválido.', 'warning')
+            else: flash(f'Imagen inválida: solo se permiten fotos reales JPG o PNG. ({err_foto})', 'warning')
             return redirect(url_for('ver_perfil'))
 
         curriculum          = request.form.get('curriculum', '').strip()
         facultad            = request.form.get('facultad', '').strip()
         departamento        = request.form.get('departamento', '').strip()
         premios             = request.form.get('premios', '').strip()
-
-        premios_url = None
-        if 'premios_file' in request.files:
-            file = request.files['premios_file']
-            if file and file.filename != '' and extension_permitida(file.filename):
-                ext = file.filename.rsplit('.', 1)[1].lower()
-                blob = bucket.blob(f"premios/{uid}_{int(datetime.now().timestamp())}.{ext}")
-                blob.upload_from_file(file, content_type=f"application/{'pdf' if ext=='pdf' else 'image/'+ext}")
-                blob.make_public()
-                premios_url = blob.public_url
         redes_sociales      = request.form.get('redes_sociales', '').strip()
         filosofia_ensenanza = request.form.get('filosofia_ensenanza', '').strip()
         responsabilidad     = request.form.get('responsabilidad', 'Ninguna')
@@ -543,33 +803,43 @@ def ver_perfil():
         try:
             con = obtener_conexion()
             perfil_existente = con.execute("SELECT * FROM PerfilDocente WHERE usuario_id=?", (uid,)).fetchone()
-            
+
+            premios_url = perfil_existente['premios_url'] if perfil_existente else None
+            archivo_premios = request.files.get('premios_file')
+            if archivo_premios and archivo_premios.filename != '':
+                ok_p, _, err_p = validar_archivo_seguro(archivo_premios, EXTENSIONES_PDF_IMG)
+                if ok_p:
+                    try:
+                        premios_url = subir_a_firebase(archivo_premios, f'premios/docente_{uid}', EXTENSIONES_PDF_IMG)
+                    except Exception as e:
+                        flash(f'Error al subir evidencia de premios: {str(e)}', 'warning')
+                else:
+                    flash(f'Evidencia de premios inválida (usa PDF, JPG o PNG): {err_p}', 'warning')
+
             cv_url = perfil_existente['cv_url'] if perfil_existente else None
             archivo_cv = request.files.get('cv_file')
             if archivo_cv and archivo_cv.filename != '':
-                if extension_permitida(archivo_cv.filename):
-                    ext = archivo_cv.filename.rsplit('.', 1)[1].lower()
-                    blob = bucket.blob(f"cv_docentes/{uid}_{int(datetime.now().timestamp())}.{ext}")
-                    blob.upload_from_file(archivo_cv, content_type=f"application/{'pdf' if ext=='pdf' else 'image/'+ext}")
-                    blob.make_public()
-                    cv_url = blob.public_url
+                ok_cv, _, err_cv = validar_archivo_seguro(archivo_cv, EXTENSIONES_PDF_IMG)
+                if ok_cv:
+                    try:
+                        cv_url = subir_a_firebase(archivo_cv, f'cv_docentes/docente_{uid}', EXTENSIONES_PDF_IMG)
+                    except Exception as e:
+                        flash(f'Error al subir el CV: {str(e)}', 'warning')
                 else:
-                    flash('Formato de CV no permitido. Usa PDF o Imagen.', 'warning')
-            
-            if not premios_url:
-                premios_url = perfil_existente['premios_url'] if perfil_existente else None
+                    flash(f'Formato de CV no permitido (usa PDF, JPG o PNG): {err_cv}', 'warning')
 
             # Procesar archivo de filosofía de enseñanza
             filosofia_url = perfil_existente['filosofia_url'] if perfil_existente and 'filosofia_url' in perfil_existente.keys() else None
             archivo_filo = request.files.get('filosofia_file')
             if archivo_filo and archivo_filo.filename != '':
-                if extension_permitida(archivo_filo.filename):
+                ok_fl, _, err_fl = validar_archivo_seguro(archivo_filo, EXTENSIONES_DOC_FILO)
+                if ok_fl:
                     try:
-                        filosofia_url = subir_a_firebase(archivo_filo, f'filosofia_docentes/docente_{uid}')
+                        filosofia_url = subir_a_firebase(archivo_filo, f'filosofia_docentes/docente_{uid}', EXTENSIONES_DOC_FILO)
                     except Exception as e:
                         flash(f'Error al subir el documento de filosofía: {str(e)}', 'warning')
                 else:
-                    flash('Formato no permitido para filosofía. Usa PDF o Word.', 'warning')
+                    flash(f'Formato no permitido para filosofía (usa PDF o Word): {err_fl}', 'warning')
 
             if perfil_existente:
                 con.execute("UPDATE PerfilDocente SET curriculum=?, facultad=?, departamento=?, filosofia_ensenanza=?, premios=?, premios_url=?, responsabilidad=?, redes_sociales=?, cv_url=?, filosofia_url=? WHERE usuario_id=?", (curriculum, facultad, departamento, filosofia_ensenanza, premios, premios_url, responsabilidad, redes_sociales, cv_url, filosofia_url, uid))
@@ -602,11 +872,14 @@ def agregar_titulo():
         return redirect(url_for('ver_perfil'))
     url_archivo = None
     if archivo and archivo.filename != '':
-        if extension_permitida(archivo.filename):
-            try: url_archivo = subir_a_firebase(archivo, f'grados_academicos/docente_{uid}')
-            except: pass
+        ok_t, _, err_t = validar_archivo_seguro(archivo, EXTENSIONES_PDF_IMG)
+        if ok_t:
+            try: url_archivo = subir_a_firebase(archivo, f'grados_academicos/docente_{uid}', EXTENSIONES_PDF_IMG)
+            except Exception as e:
+                flash(f'Error al subir archivo del título: {str(e)}', 'danger')
+                return redirect(url_for('ver_perfil'))
         else:
-            flash('Archivo del título no permitido.', 'warning')
+            flash(f'Archivo del título no permitido (usa PDF, JPG o PNG): {err_t}', 'warning')
             return redirect(url_for('ver_perfil'))
     try:
         con = obtener_conexion()
@@ -630,11 +903,13 @@ def editar_titulo(titulo_id):
     try:
         con = obtener_conexion()
         if archivo and archivo.filename != '':
-            if extension_permitida(archivo.filename):
-                url_archivo = subir_a_firebase(archivo, f'grados_academicos/docente_{uid}')
+            ok_t, _, err_t = validar_archivo_seguro(archivo, EXTENSIONES_PDF_IMG)
+            if ok_t:
+                url_archivo = subir_a_firebase(archivo, f'grados_academicos/docente_{uid}', EXTENSIONES_PDF_IMG)
                 con.execute("UPDATE TitulosDocente SET nivel=?, nombre_titulo=?, url_archivo=? WHERE id=? AND usuario_id=?", (nivel, nombre_titulo, url_archivo, titulo_id, uid))
             else:
-                flash('Archivo no permitido.', 'warning')
+                con.close()
+                flash(f'Archivo no permitido (usa PDF, JPG o PNG): {err_t}', 'warning')
                 return redirect(url_for('ver_perfil'))
         else: con.execute("UPDATE TitulosDocente SET nivel=?, nombre_titulo=? WHERE id=? AND usuario_id=?", (nivel, nombre_titulo, titulo_id, uid))
         con.commit()
@@ -674,24 +949,34 @@ def inicio_docente():
 def procesar_subida():
     if not requiere_login(rol='Docente'): return redirect(url_for('login'))
     archivo = request.files.get('certificado_file')
-    if not archivo or archivo.filename == '':
-        flash('Debes adjuntar un archivo.', 'danger')
+    ok_arch, _, err_arch = validar_archivo_seguro(archivo, EXTENSIONES_PERMITIDAS)
+    if not ok_arch:
+        flash(f'Archivo inválido: {err_arch}', 'danger')
         return redirect(url_for('inicio_docente'))
-    if not extension_permitida(archivo.filename):
-        flash('Formato no permitido. Usa PDF, Imágenes, Word o Excel.', 'danger')
+
+    horas = parsear_horas_validas(request.form.get('horas'))
+    if horas is None:
+        flash('Las horas acreditadas deben ser un número entero entre 1 y 2000.', 'warning')
+        return redirect(url_for('inicio_docente'))
+
+    nombre_act = request.form.get('nombre_actividad', '').strip()
+    institucion = request.form.get('institucion', '').strip()
+    if not nombre_act or not institucion:
+        flash('El nombre de la actividad y la institución emisora son obligatorios.', 'warning')
         return redirect(url_for('inicio_docente'))
 
     try:
-        url_archivo = subir_a_firebase(archivo, f"portafolios/docente_{session['usuario_id']}")
+        url_archivo = subir_a_firebase(archivo, f"portafolios/docente_{session['usuario_id']}", EXTENSIONES_PERMITIDAS)
         tipo_final = request.form.get('tipo_formacion', '')
-        if tipo_final == 'Otro': tipo_final = request.form.get('otro_tipo_formacion', '').strip()
+        if tipo_final == 'Otro': tipo_final = request.form.get('otro_tipo_formacion', '').strip() or 'Otro'
         con = obtener_conexion()
         con.execute("INSERT INTO Documentos (usuario_id, nombre_actividad, tipo_formacion, institucion, fecha_emision, horas, url_archivo, fecha_registro) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", 
-                    (session['usuario_id'], request.form.get('nombre_actividad', '').strip(), tipo_final, request.form.get('institucion', '').strip(), request.form.get('fecha_emision'), request.form.get('horas', 0), url_archivo, datetime.now().strftime('%Y-%m-%d %H:%M:%S')))
+                    (session['usuario_id'], nombre_act, tipo_final, institucion, request.form.get('fecha_emision'), horas, url_archivo, datetime.now().strftime('%Y-%m-%d %H:%M:%S')))
         con.commit()
         con.close()
         flash('¡Certificado registrado exitosamente!', 'success')
-    except: flash('Error al procesar la subida.', 'danger')
+    except Exception as e:
+        flash(f'Error al procesar la subida: {str(e)}', 'danger')
     return redirect(url_for('inicio_docente'))
 
 @app.route('/docente/certificado/<int:doc_id>/editar', methods=['POST'])
@@ -706,32 +991,48 @@ def editar_certificado(doc_id):
             flash('No tienes permiso para editar este certificado.', 'danger')
             return redirect(url_for('inicio_docente'))
 
+        if doc['estado'] == 'Aprobado':
+            con.close()
+            flash('Un certificado ya aprobado no puede modificarse. Contacta a tu Jefe o Coordinador si requieres una corrección.', 'warning')
+            return redirect(url_for('inicio_docente'))
+
+        horas = parsear_horas_validas(request.form.get('horas'))
+        if horas is None:
+            con.close()
+            flash('Las horas acreditadas deben ser un número entero entre 1 y 2000.', 'warning')
+            return redirect(url_for('inicio_docente'))
+
         nombre_actividad = request.form.get('nombre_actividad', '').strip()
         tipo_final = request.form.get('tipo_formacion', '')
-        if tipo_final == 'Otro': tipo_final = request.form.get('otro_tipo_formacion', '').strip()
+        if tipo_final == 'Otro': tipo_final = request.form.get('otro_tipo_formacion', '').strip() or 'Otro'
         institucion = request.form.get('institucion', '').strip()
         fecha_emision = request.form.get('fecha_emision', '')
-        horas = request.form.get('horas', 0)
 
         # Archivo nuevo (opcional)
         url_archivo = doc['url_archivo']
         archivo = request.files.get('certificado_file')
         if archivo and archivo.filename != '':
-            if extension_permitida(archivo.filename):
-                url_archivo = subir_a_firebase(archivo, f"portafolios/docente_{uid}")
+            ok_arch, _, err_arch = validar_archivo_seguro(archivo, EXTENSIONES_PERMITIDAS)
+            if ok_arch:
+                url_archivo = subir_a_firebase(archivo, f"portafolios/docente_{uid}", EXTENSIONES_PERMITIDAS)
             else:
                 con.close()
-                flash('Formato de archivo no permitido.', 'danger')
+                flash(f'Archivo no permitido: {err_arch}', 'danger')
                 return redirect(url_for('inicio_docente'))
 
+        # Si estaba Rechazado y el docente lo corrige, vuelve a Pendiente para nueva revisión
+        nuevo_estado = 'Pendiente' if doc['estado'] == 'Rechazado' else doc['estado']
         con.execute("""
             UPDATE Documentos
-            SET nombre_actividad=?, tipo_formacion=?, institucion=?, fecha_emision=?, horas=?, url_archivo=?
+            SET nombre_actividad=?, tipo_formacion=?, institucion=?, fecha_emision=?, horas=?, url_archivo=?, estado=?
             WHERE id=? AND usuario_id=?
-        """, (nombre_actividad, tipo_final, institucion, fecha_emision, horas, url_archivo, doc_id, uid))
+        """, (nombre_actividad, tipo_final, institucion, fecha_emision, horas, url_archivo, nuevo_estado, doc_id, uid))
         con.commit()
         con.close()
-        flash('¡Certificado actualizado correctamente!', 'success')
+        if doc['estado'] == 'Rechazado':
+            flash('¡Certificado actualizado y reenviado a revisión (Pendiente)!', 'success')
+        else:
+            flash('¡Certificado actualizado correctamente!', 'success')
     except Exception as e:
         flash(f'Error al actualizar el certificado: {str(e)}', 'danger')
     return redirect(url_for('inicio_docente'))
@@ -778,10 +1079,14 @@ def nueva_clase():
     if not periodo_tipo or not periodo_anio or not nombre_espacio:
         flash('El período, año y nombre de la asignación son obligatorios.', 'warning')
         return redirect(url_for('mis_clases'))
+    uv_val = parsear_uv_valido(request.form.get('uv_ca', ''))
+    if uv_val is None:
+        flash('Las UV / CA deben ser un número entero entre 0 y 30.', 'warning')
+        return redirect(url_for('mis_clases'))
     try:
         con = obtener_conexion()
         cur = con.execute("INSERT INTO MisClases (usuario_id, categoria_actividad, periodo, nombre_espacio, codigo, seccion, naturaleza, modalidad, uv_ca) VALUES (?,?,?,?,?,?,?,?,?)", 
-                          (uid, categoria_actividad, periodo, nombre_espacio, request.form.get('codigo', '').strip(), request.form.get('seccion', '').strip(), request.form.get('naturaleza', ''), request.form.get('modalidad', ''), request.form.get('uv_ca', '').strip()))
+                          (uid, categoria_actividad, periodo, nombre_espacio, request.form.get('codigo', '').strip(), request.form.get('seccion', '').strip(), request.form.get('naturaleza', ''), request.form.get('modalidad', ''), uv_val))
         nueva_id = cur.lastrowid
 
         origen_valido = None
@@ -857,14 +1162,18 @@ def editar_clase(clase_id):
     periodo = f"{periodo_tipo} {periodo_anio}".strip()
     categoria_actividad = request.form.get('categoria_actividad', '').strip()
     seccion = request.form.get('seccion', '').strip()
+    uv_val = parsear_uv_valido(request.form.get('uv_ca', ''))
+    if uv_val is None:
+        flash('Las UV / CA deben ser un número entero entre 0 y 30.', 'warning')
+        return redirect(url_for('detalle_clase', clase_id=clase_id))
     try:
         con = obtener_conexion()
         if categoria_actividad in CATEGORIAS_ACTIVIDAD:
             con.execute("UPDATE MisClases SET categoria_actividad=?, periodo=?, nombre_espacio=?, codigo=?, seccion=?, naturaleza=?, modalidad=?, uv_ca=? WHERE id=? AND usuario_id=?", 
-                        (categoria_actividad, periodo, request.form.get('nombre_espacio', '').strip(), request.form.get('codigo', '').strip(), seccion, request.form.get('naturaleza', ''), request.form.get('modalidad', ''), request.form.get('uv_ca', '').strip(), clase_id, uid))
+                        (categoria_actividad, periodo, request.form.get('nombre_espacio', '').strip(), request.form.get('codigo', '').strip(), seccion, request.form.get('naturaleza', ''), request.form.get('modalidad', ''), uv_val, clase_id, uid))
         else:
             con.execute("UPDATE MisClases SET periodo=?, nombre_espacio=?, codigo=?, seccion=?, naturaleza=?, modalidad=?, uv_ca=? WHERE id=? AND usuario_id=?", 
-                        (periodo, request.form.get('nombre_espacio', '').strip(), request.form.get('codigo', '').strip(), seccion, request.form.get('naturaleza', ''), request.form.get('modalidad', ''), request.form.get('uv_ca', '').strip(), clase_id, uid))
+                        (periodo, request.form.get('nombre_espacio', '').strip(), request.form.get('codigo', '').strip(), seccion, request.form.get('naturaleza', ''), request.form.get('modalidad', ''), uv_val, clase_id, uid))
         con.commit()
         con.close()
         flash('¡Asignación actualizada!', 'success')
@@ -879,13 +1188,9 @@ def subir_evidencia(clase_id):
     tipo_evidencia = request.form.get('tipo_evidencia', '').strip()
     nombre_evidencia = request.form.get('nombre_evidencia', '').strip()
     
-    # SOLUCIÓN DE ALERTAS: Si el archivo no es válido, ya no falla en silencio
-    if not archivo or archivo.filename == '':
-        flash('Debes adjuntar un archivo obligatoriamente.', 'warning')
-        return redirect(url_for('detalle_clase', clase_id=clase_id))
-        
-    if not extension_permitida(archivo.filename):
-        flash('Formato no permitido para evidencias. Solo PDF, Word, Excel, JPG o PNG.', 'danger')
+    ok_arch, _, err_arch = validar_archivo_seguro(archivo, EXTENSIONES_PERMITIDAS)
+    if not ok_arch:
+        flash(f'Archivo no válido para evidencias: {err_arch}', 'danger')
         return redirect(url_for('detalle_clase', clase_id=clase_id))
 
     try:
@@ -895,7 +1200,7 @@ def subir_evidencia(clase_id):
             con.close()
             flash('No tienes permiso para subir evidencias en esta clase.', 'danger')
             return redirect(url_for('mis_clases'))
-        url_archivo = subir_a_firebase(archivo, f"clases/clase_{clase_id}")
+        url_archivo = subir_a_firebase(archivo, f"clases/clase_{clase_id}", EXTENSIONES_PERMITIDAS)
         con.execute("INSERT INTO EvidenciasClase (clase_id, tipo_evidencia, nombre, url_archivo) VALUES (?,?,?,?)", (clase_id, tipo_evidencia, nombre_evidencia, url_archivo))
         con.commit()
         con.close()
@@ -930,11 +1235,12 @@ def editar_evidencia(clase_id, ev_id):
 
         url_archivo = ev['url_archivo']
         if archivo and archivo.filename != '':
-            if not extension_permitida(archivo.filename):
+            ok_arch, _, err_arch = validar_archivo_seguro(archivo, EXTENSIONES_PERMITIDAS)
+            if not ok_arch:
                 con.close()
-                flash('Formato no permitido para evidencias. Solo PDF, Word, Excel, JPG o PNG.', 'danger')
+                flash(f'Archivo no válido: {err_arch}', 'danger')
                 return redirect(url_for('detalle_clase', clase_id=clase_id))
-            url_archivo = subir_a_firebase(archivo, f"clases/clase_{clase_id}")
+            url_archivo = subir_a_firebase(archivo, f"clases/clase_{clase_id}", EXTENSIONES_PERMITIDAS)
 
         con.execute(
             "UPDATE EvidenciasClase SET nombre=?, tipo_evidencia=?, url_archivo=? WHERE id=? AND clase_id=?",
@@ -966,6 +1272,7 @@ def eliminar_evidencia(clase_id, ev_id):
 @app.route('/docente/clases/<int:clase_id>/reflexion', methods=['POST'])
 def subir_reflexion(clase_id):
     if not requiere_login(rol='Docente'): return redirect(url_for('login'))
+    uid = session['usuario_id']
     contenido = request.form.get('contenido', '').strip()
     archivo = request.files.get('instrumento_file')
     
@@ -973,35 +1280,49 @@ def subir_reflexion(clase_id):
         flash('El diario de reflexión no puede estar vacío.', 'warning')
         return redirect(url_for('detalle_clase', clase_id=clase_id))
 
-    url_instrumento = None
-    if archivo and archivo.filename != '':
-        # SOLUCIÓN: Verifica la extensión antes de intentar subir
-        if extension_permitida(archivo.filename):
-            try: 
-                url_instrumento = subir_a_firebase(archivo, f"reflexiones/clase_{clase_id}")
-            except Exception as e: 
-                flash(f'Error de red al subir el instrumento: {str(e)}', 'danger')
-                return redirect(url_for('detalle_clase', clase_id=clase_id))
-        else:
-            flash('El archivo adjunto no es válido. Usa PDF, Word, Excel o Imágenes.', 'warning')
-            return redirect(url_for('detalle_clase', clase_id=clase_id))
-
     try:
         con = obtener_conexion()
+        prop = con.execute("SELECT id FROM MisClases WHERE id=? AND usuario_id=?", (clase_id, uid)).fetchone()
+        if not prop:
+            con.close()
+            flash('No tienes permiso para agregar reflexiones a esta asignación.', 'danger')
+            return redirect(url_for('mis_clases'))
+
+        url_instrumento = None
+        if archivo and archivo.filename != '':
+            ok_arch, _, err_arch = validar_archivo_seguro(archivo, EXTENSIONES_PERMITIDAS)
+            if ok_arch:
+                try: 
+                    url_instrumento = subir_a_firebase(archivo, f"reflexiones/clase_{clase_id}", EXTENSIONES_PERMITIDAS)
+                except Exception as e:
+                    con.close()
+                    flash(f'Error de red al subir el instrumento: {str(e)}', 'danger')
+                    return redirect(url_for('detalle_clase', clase_id=clase_id))
+            else:
+                con.close()
+                flash(f'El archivo adjunto no es válido: {err_arch}', 'warning')
+                return redirect(url_for('detalle_clase', clase_id=clase_id))
+
         con.execute("INSERT INTO ReflexionesClase (clase_id, fecha_registro, contenido, url_instrumento) VALUES (?,?,?,?)",
                     (clase_id, datetime.now().strftime('%Y-%m-%d %H:%M:%S'), contenido, url_instrumento))
         con.commit()
         con.close()
         flash('¡Reflexión guardada exitosamente en tu diario!', 'success')
-    except Exception as e:
+    except Exception:
         flash('Error al guardar la reflexión en la base de datos.', 'danger')
     return redirect(url_for('detalle_clase', clase_id=clase_id))
 
 @app.route('/docente/clases/<int:clase_id>/reflexion/<int:ref_id>/eliminar', methods=['POST'])
 def eliminar_reflexion(clase_id, ref_id):
     if not requiere_login(rol='Docente'): return redirect(url_for('login'))
+    uid = session['usuario_id']
     try:
         con = obtener_conexion()
+        prop = con.execute("SELECT id FROM MisClases WHERE id=? AND usuario_id=?", (clase_id, uid)).fetchone()
+        if not prop:
+            con.close()
+            flash('No tienes permiso para eliminar reflexiones de esta asignación.', 'danger')
+            return redirect(url_for('mis_clases'))
         con.execute("DELETE FROM ReflexionesClase WHERE id=? AND clase_id=?", (ref_id, clase_id))
         con.commit()
         con.close()
@@ -1155,6 +1476,10 @@ def panel_admin():
 @app.route('/actualizar_estado/<int:doc_id>', methods=['POST'])
 def actualizar_estado(doc_id):
     if not requiere_login(rol='Administrador'): return redirect(url_for('login'))
+    nuevo_estado = request.form.get('estado', '').strip()
+    if nuevo_estado not in ESTADOS_CERTIFICADO:
+        flash('Estado de validación no permitido.', 'warning')
+        return redirect(url_for('panel_admin'))
     try:
         con = obtener_conexion()
         scope = obtener_scope_admin(con)
@@ -1163,7 +1488,7 @@ def actualizar_estado(doc_id):
             con.close()
             flash('No tienes permiso para evaluar documentos fuera de tu carrera.', 'danger')
             return redirect(url_for('panel_admin'))
-        con.execute("UPDATE Documentos SET estado = ?, comentario_admin = ? WHERE id = ?", (request.form.get('estado'), request.form.get('comentario', '').strip(), doc_id))
+        con.execute("UPDATE Documentos SET estado = ?, comentario_admin = ? WHERE id = ?", (nuevo_estado, request.form.get('comentario', '').strip(), doc_id))
         con.commit()
         con.close()
         flash('Estado actualizado.', 'success')
@@ -1173,6 +1498,10 @@ def actualizar_estado(doc_id):
 @app.route('/admin/evidencia/<int:ev_id>/evaluar', methods=['POST'])
 def evaluar_evidencia(ev_id):
     if not requiere_login(rol='Administrador'): return redirect(url_for('login'))
+    estado_eval = request.form.get('estado_evaluacion', 'Sin Revisar').strip()
+    if estado_eval not in ESTADOS_EVAL_EVIDENCIA:
+        flash('Estado de evaluación no permitido.', 'warning')
+        return redirect(url_for('panel_admin'))
     try:
         con = obtener_conexion()
         scope = obtener_scope_admin(con)
@@ -1182,7 +1511,7 @@ def evaluar_evidencia(ev_id):
                 con.close()
                 flash('No tienes permiso para evaluar evidencias de docentes fuera de tu carrera.', 'danger')
                 return redirect(url_for('panel_admin'))
-            con.execute("UPDATE EvidenciasClase SET estado_evaluacion=?, comentario_admin=?, feedback_leido=0 WHERE id=?", (request.form.get('estado_evaluacion', 'Sin Revisar'), request.form.get('comentario_admin', '').strip(), ev_id))
+            con.execute("UPDATE EvidenciasClase SET estado_evaluacion=?, comentario_admin=?, feedback_leido=0 WHERE id=?", (estado_eval, request.form.get('comentario_admin', '').strip(), ev_id))
             con.commit()
             flash('Feedback enviado.', 'success')
             uid = ev['usuario_id']
@@ -1195,6 +1524,9 @@ def evaluar_evidencia(ev_id):
 @app.route('/admin/catalogo_evidencias/agregar', methods=['POST'])
 def agregar_catalogo_evidencia():
     if not requiere_login(rol='Administrador'): return redirect(url_for('login'))
+    if not es_superadmin():
+        flash('Solo el Super Administrador puede modificar el catálogo base global. Puedes personalizar las categorías de cada clase desde el expediente del docente.', 'warning')
+        return redirect(request.referrer or url_for('panel_admin'))
     nombre_cat = request.form.get('nombre_categoria', '').strip()
     categoria = request.form.get('categoria', 'Clase').strip()
     if categoria not in CATEGORIAS_ACTIVIDAD:
@@ -1220,6 +1552,9 @@ def agregar_catalogo_evidencia():
 @app.route('/admin/catalogo_evidencias/<int:cat_id>/eliminar', methods=['POST'])
 def eliminar_catalogo_evidencia(cat_id):
     if not requiere_login(rol='Administrador'): return redirect(url_for('login'))
+    if not es_superadmin():
+        flash('Solo el Super Administrador puede eliminar elementos del catálogo base global.', 'warning')
+        return redirect(request.referrer or url_for('panel_admin'))
     try:
         con = obtener_conexion()
         cat = con.execute("SELECT nombre FROM CatalogoEvidencias WHERE id = ?", (cat_id,)).fetchone()
@@ -1404,7 +1739,13 @@ def expediente_docente(docente_id):
             cd['reflexiones'] = con.execute("SELECT * FROM ReflexionesClase WHERE clase_id = ? ORDER BY fecha_registro DESC", (c['id'],)).fetchall()
             clases.append(cd)
         con.close()
-        horas_totales = sum(int(c['horas']) for c in certificados if c['estado'] == 'Aprobado')
+        horas_totales = 0
+        for c in certificados:
+            if c['estado'] == 'Aprobado':
+                try:
+                    horas_totales += max(0, int(c['horas']))
+                except (ValueError, TypeError):
+                    pass
         return render_template('expediente_admin.html', nombre=session['nombre'], docente=docente, titulos=titulos,
                                certificados=certificados, clases=clases, horas_totales=horas_totales,
                                catalogo_evidencias=catalogo_evidencias, historial_cargos=historial_cargos)
@@ -1779,4 +2120,4 @@ def admin_eliminar_clase(clase_id):
     return redirect(url_for('panel_admin'))
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1')
