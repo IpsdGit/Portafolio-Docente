@@ -21,13 +21,32 @@
         </span>
         {% endif %}
       </div>
-      <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="width: 320px; max-height: 400px; overflow-y: auto; border-radius: 12px; margin-top: 10px;">
-        <li class="px-3 py-2 border-bottom">
+      <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="width: 330px; max-height: 420px; overflow-y: auto; border-radius: 12px; margin-top: 10px;">
+        <li class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center gap-2">
           <strong style="color: var(--azul-oscuro); font-size: 0.9rem;">Notificaciones ({{ total_notificaciones }})</strong>
+          {% if total_notificaciones > 0 %}
+          <form action="{{ url_for('leer_todas_notificaciones') }}" method="POST" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-link p-0 text-decoration-none" style="font-size: 0.72rem; font-weight: 700;">Marcar leídas</button>
+          </form>
+          {% endif %}
         </li>
         {% if total_notificaciones > 0 %}
           {% for notif in notificaciones_detalle %}
           <li>
+            {% if notif.tipo_notif == 'certificado' %}
+            <a class="dropdown-item notif-dropdown-item py-3 border-bottom" href="{{ url_for('inicio_docente') }}">
+              <div class="d-flex align-items-start gap-2">
+                <div style="background: {% if notif.estado == 'Aprobado' %}#DCFCE7; color: #166534{% elif notif.estado == 'Rechazado' %}#FEF2F2; color: #DC2626{% else %}#FEF3C7; color: #92400E{% endif %}; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                  <i class="bi bi-{% if notif.estado == 'Aprobado' %}patch-check-fill{% elif notif.estado == 'Rechazado' %}x-circle-fill{% else %}award-fill{% endif %}"></i>
+                </div>
+                <div>
+                  <div style="font-size: 0.8rem; font-weight: 700; color: var(--azul-oscuro); line-height: 1.2; margin-bottom: 0.2rem;">Certificado {{ notif.estado }}</div>
+                  <div style="font-size: 0.75rem; color: #475569;"><strong>{{ notif.nombre_actividad }}</strong>{% if notif.comentario_admin %} — "{{ notif.comentario_admin[:42] }}{% if notif.comentario_admin|length > 42 %}...{% endif %}"{% endif %}</div>
+                </div>
+              </div>
+            </a>
+            {% else %}
             <a class="dropdown-item notif-dropdown-item py-3 border-bottom" href="{{ url_for('detalle_clase', clase_id=notif.clase_id) }}#evidencia-{{ notif.ev_id }}">
               <div class="d-flex align-items-start gap-2">
                 <div style="background: #FEF2F2; color: #DC2626; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
@@ -35,10 +54,11 @@
                 </div>
                 <div>
                   <div style="font-size: 0.8rem; font-weight: 700; color: var(--azul-oscuro); line-height: 1.2; margin-bottom: 0.2rem;">Feedback en {{ notif.nombre_espacio }}</div>
-                  <div style="font-size: 0.75rem; color: #475569; margin-bottom: 0.2rem;"><strong>{{ notif.tipo_evidencia }}:</strong> "{{ notif.comentario_admin[:40] }}..."</div>
+                  <div style="font-size: 0.75rem; color: #475569; margin-bottom: 0.2rem;"><strong>{{ notif.tipo_evidencia }}:</strong> "{{ notif.comentario_admin[:40] }}{% if notif.comentario_admin|length > 40 %}...{% endif %}"</div>
                 </div>
               </div>
             </a>
+            {% endif %}
           </li>
           {% endfor %}
         {% else %}
@@ -88,6 +108,18 @@
     {% endfor %}
   {% endwith %}
 
+  {% if debe_cambiar_password %}
+  <div class="alert-pro warning fade-in-up d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+      <i class="bi bi-shield-exclamation me-1"></i>
+      <strong>Contraseña temporal activa:</strong> por seguridad, cambia tu contraseña por una clave personal ahora mismo.
+    </div>
+    <button type="button" class="btn-export" style="background: var(--dorado); color: var(--azul-oscuro); font-size: 0.78rem; padding: 0.35rem 0.85rem;" data-bs-toggle="modal" data-bs-target="#modalPassword">
+      <i class="bi bi-key-fill me-1"></i>Cambiar Contraseña
+    </button>
+  </div>
+  {% endif %}
+
   <div class="row g-4 fade-in-up delay-1">
 
     <div class="col-lg-4">
@@ -102,8 +134,18 @@
               {{ nombre[0]|upper }}
             </div>
           {% endif %}
-          <h5 style="color: var(--azul-oscuro); font-weight:800;">{{ nombre }}</h5>
-          <p class="text-muted" style="font-size: .85rem;">Docente Universitario</p>
+          <h5 style="color: var(--azul-oscuro); font-weight:800; margin-bottom: 0.2rem;">{{ nombre }}</h5>
+          {% if docente_info and docente_info.correo %}
+          <small class="text-muted mb-1" style="font-size: 0.78rem;"><i class="bi bi-envelope me-1"></i>{{ docente_info.correo }}</small>
+          {% endif %}
+          <div class="mb-2 d-flex flex-wrap justify-content-center gap-1">
+            <span class="badge rounded-pill" style="background: #F1F5F9; color: #475569; border: 1px solid #E2E8F0; font-size: 0.72rem; font-weight: 600;">Docente Universitario</span>
+            {% if docente_info and docente_info.nombre_carrera %}
+            <span class="badge rounded-pill" style="background: #EFF6FF; color: #1E40AF; border: 1px solid #BFDBFE; font-size: 0.72rem; font-weight: 700;">
+              <i class="bi bi-mortarboard-fill me-1"></i>{{ docente_info.nombre_carrera }}
+            </span>
+            {% endif %}
+          </div>
 
           <form action="{{ url_for('ver_perfil') }}" method="POST" enctype="multipart/form-data" class="w-100 mt-2">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -113,6 +155,10 @@
               <i class="bi bi-camera-fill me-1"></i> Actualizar Foto
             </button>
           </form>
+
+          <a href="{{ url_for('mi_expediente_docente') }}" class="btn-primary-pro w-100 mt-3 text-decoration-none d-inline-flex align-items-center justify-content-center gap-2" style="font-size: 0.84rem; padding: 0.62rem 1rem;">
+            <i class="bi bi-file-earmark-pdf-fill" style="color: var(--dorado);"></i>Mi Expediente / Hoja de Vida PDF
+          </a>
         </div>
       </div>
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Expediente del Docente{% endblock %}
+{% block title %}{% if modo_docente %}Mi Expediente y Hoja de Vida{% else %}Expediente del Docente{% endif %}{% endblock %}
 
 {% block body %}
 <style>
@@ -79,8 +79,8 @@
 
 <nav class="navbar-institucional d-flex align-items-center justify-content-between flex-wrap gap-2">
   <div>
-    <div class="brand-text"><i class="bi bi-person-vcard-fill me-2"></i>Expediente Docente</div>
-    <div class="brand-sub">Monitoreo y Reclasificación · UNAH</div>
+    <div class="brand-text"><i class="bi bi-person-vcard-fill me-2"></i>{% if modo_docente %}Mi Expediente y Hoja de Vida{% else %}Expediente Docente{% endif %}</div>
+    <div class="brand-sub">{% if modo_docente %}Portafolio Institucional Exportable · UNAH{% else %}Monitoreo y Reclasificación · UNAH{% endif %}</div>
   </div>
   <div class="d-flex align-items-center gap-2 flex-wrap">
     <button type="button" class="theme-toggle-nav" onclick="toggleTheme()" title="Cambiar tema claro / oscuro">
@@ -93,8 +93,8 @@
     <button onclick="imprimirExpedienteVectorial()" class="btn-export" style="background: rgba(255,183,3,0.18); color: #FFB703; border: 1px solid rgba(255,183,3,0.45); font-size: 0.82rem; font-weight: 700; padding: 0.42rem 0.95rem;" title="Genera un PDF 100% vectorial con texto seleccionable y enlaces activos">
       <i class="bi bi-printer-fill me-1"></i> Imprimir / Vectorial
     </button>
-    <a href="{{ url_for('panel_admin') }}" class="btn-export" style="background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.4); font-size: 0.84rem; font-weight: 700; padding: 0.42rem 1.1rem; text-decoration: none; backdrop-filter: blur(4px); transition: all 0.2s ease;">
-      <i class="bi bi-arrow-left-circle-fill me-1" style="font-size: 1.05rem;"></i> Volver al Panel
+    <a href="{{ url_for('ver_perfil') if modo_docente else url_for('panel_admin') }}" class="btn-export" style="background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.4); font-size: 0.84rem; font-weight: 700; padding: 0.42rem 1.1rem; text-decoration: none; backdrop-filter: blur(4px); transition: all 0.2s ease;">
+      <i class="bi bi-arrow-left-circle-fill me-1" style="font-size: 1.05rem;"></i> {{ 'Volver a Mi Perfil' if modo_docente else 'Volver al Panel' }}
     </a>
   </div>
 </nav>
@@ -314,6 +314,7 @@
           <div id="collapse{{ clase.id }}" class="accordion-collapse collapse for-pdf-expand" data-bs-parent="#acordeonClases">
             <div class="accordion-body" style="background: #F8FAFC; padding: 1.5rem;">
               
+              {% if not modo_docente %}
               <!-- Personalizar categorías de evidencias y acciones administrativas de la clase -->
               <div class="ocultar-en-pdf mb-4 p-3 rounded-3" style="background: white; border: 1px solid #DBEAFE;">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
@@ -354,6 +355,7 @@
                   </button>
                 </form>
               </div>
+              {% endif %}
 
               <div class="row g-4">
                 <div class="col-md-6">
@@ -372,9 +374,11 @@
                         </div>
                         <div class="d-flex gap-1 flex-shrink-0">
                             <a href="{{ ev.url_archivo }}" target="_blank" class="btn-icon azul ocultar-en-pdf" style="width:28px; height:28px; font-size:.75rem;" title="Ver archivo"><i class="bi bi-eye-fill"></i></a>
+                            {% if not modo_docente %}
                             <button class="btn-icon ocultar-en-pdf" style="background: var(--dorado); color: var(--azul-oscuro); width:28px; height:28px; font-size:.75rem;" title="Dejar Feedback" data-bs-toggle="modal" data-bs-target="#modalFeedback{{ ev.id }}">
                                 <i class="bi bi-chat-dots-fill"></i>
                             </button>
+                            {% endif %}
                         </div>
                       </div>
                       {% endfor %}
@@ -453,6 +457,7 @@
   </div> </div>
 
 
+{% if not modo_docente %}
 {% for clase in clases %}
   {% for ev in clase.evidencias %}
   <div class="modal fade" id="modalFeedback{{ ev.id }}" tabindex="-1">
@@ -495,6 +500,7 @@
   </div>
   {% endfor %}
 {% endfor %}
+{% endif %}
 
 <datalist id="catalogoEvidenciasList">
   {% for cat in catalogo_evidencias %}

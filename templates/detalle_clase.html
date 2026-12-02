@@ -21,13 +21,32 @@
         </span>
         {% endif %}
       </div>
-      <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="width: 320px; max-height: 400px; overflow-y: auto; border-radius: 12px; margin-top: 10px;">
-        <li class="px-3 py-2 border-bottom">
+      <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="width: 330px; max-height: 420px; overflow-y: auto; border-radius: 12px; margin-top: 10px;">
+        <li class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center gap-2">
           <strong style="color: var(--azul-oscuro); font-size: 0.9rem;">Notificaciones ({{ total_notificaciones }})</strong>
+          {% if total_notificaciones > 0 %}
+          <form action="{{ url_for('leer_todas_notificaciones') }}" method="POST" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-link p-0 text-decoration-none" style="font-size: 0.72rem; font-weight: 700;">Marcar leídas</button>
+          </form>
+          {% endif %}
         </li>
         {% if total_notificaciones > 0 %}
           {% for notif in notificaciones_detalle %}
           <li>
+            {% if notif.tipo_notif == 'certificado' %}
+            <a class="dropdown-item notif-dropdown-item py-3 border-bottom" href="{{ url_for('inicio_docente') }}">
+              <div class="d-flex align-items-start gap-2">
+                <div style="background: {% if notif.estado == 'Aprobado' %}#DCFCE7; color: #166534{% elif notif.estado == 'Rechazado' %}#FEF2F2; color: #DC2626{% else %}#FEF3C7; color: #92400E{% endif %}; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                  <i class="bi bi-{% if notif.estado == 'Aprobado' %}patch-check-fill{% elif notif.estado == 'Rechazado' %}x-circle-fill{% else %}award-fill{% endif %}"></i>
+                </div>
+                <div>
+                  <div style="font-size: 0.8rem; font-weight: 700; color: var(--azul-oscuro); line-height: 1.2; margin-bottom: 0.2rem;">Certificado {{ notif.estado }}</div>
+                  <div style="font-size: 0.75rem; color: #475569;"><strong>{{ notif.nombre_actividad }}</strong>{% if notif.comentario_admin %} — "{{ notif.comentario_admin[:42] }}{% if notif.comentario_admin|length > 42 %}...{% endif %}"{% endif %}</div>
+                </div>
+              </div>
+            </a>
+            {% else %}
             <a class="dropdown-item notif-dropdown-item py-3 border-bottom" href="{{ url_for('detalle_clase', clase_id=notif.clase_id) }}#evidencia-{{ notif.ev_id }}">
               <div class="d-flex align-items-start gap-2">
                 <div style="background: #FEF2F2; color: #DC2626; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
@@ -35,10 +54,11 @@
                 </div>
                 <div>
                   <div style="font-size: 0.8rem; font-weight: 700; color: var(--azul-oscuro); line-height: 1.2; margin-bottom: 0.2rem;">Feedback en {{ notif.nombre_espacio }}</div>
-                  <div style="font-size: 0.75rem; color: #475569; margin-bottom: 0.2rem;"><strong>{{ notif.tipo_evidencia }}:</strong> "{{ notif.comentario_admin[:40] }}..."</div>
+                  <div style="font-size: 0.75rem; color: #475569; margin-bottom: 0.2rem;"><strong>{{ notif.tipo_evidencia }}:</strong> "{{ notif.comentario_admin[:40] }}{% if notif.comentario_admin|length > 40 %}...{% endif %}"</div>
                 </div>
               </div>
             </a>
+            {% endif %}
           </li>
           {% endfor %}
         {% else %}
@@ -264,10 +284,17 @@
                 <div class="d-flex justify-content-between align-items-center mb-3">
                   <span class="badge bg-light text-secondary border" style="font-size: 0.75rem;"><i class="bi bi-calendar-event me-1"></i>{{ ref.fecha_registro[:10] }}</span>
                   
-                  <form action="{{ url_for('eliminar_reflexion', clase_id=clase.id, ref_id=ref.id) }}" method="POST" onsubmit="return confirm('¿Seguro que deseas eliminar esta entrada del diario?');">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn-icon" style="background: transparent; color: #EF4444; width: 28px; height: 28px; font-size: 0.9rem;" title="Eliminar"><i class="bi bi-trash-fill"></i></button>
-                  </form>
+                  <div class="d-flex align-items-center gap-1">
+                    <button type="button" class="btn-icon azul" style="width: 28px; height: 28px; font-size: 0.82rem;" title="Editar reflexión"
+                            data-id="{{ ref.id }}" data-contenido="{{ ref.contenido }}"
+                            onclick="abrirModalEditarReflexion(this)">
+                      <i class="bi bi-pencil-fill"></i>
+                    </button>
+                    <form action="{{ url_for('eliminar_reflexion', clase_id=clase.id, ref_id=ref.id) }}" method="POST" onsubmit="return confirm('¿Seguro que deseas eliminar esta entrada del diario?');">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn-icon rojo" style="width: 28px; height: 28px; font-size: 0.82rem;" title="Eliminar"><i class="bi bi-trash-fill"></i></button>
+                    </form>
+                  </div>
                 </div>
                 
                 <p style="white-space: pre-wrap; color: #334155; font-size: 0.95rem; line-height: 1.6; margin-bottom: 1.5rem;">{{ ref.contenido }}</p>
@@ -598,6 +625,35 @@
   </div>
 </div>
 
+<div class="modal fade" id="modalEditarReflexion" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content border-0" style="border-radius: 12px; overflow: hidden;">
+      <div class="modal-header" style="background: var(--azul-oscuro); color: white; border: none;">
+        <h5 class="modal-title" style="font-weight: 700;"><i class="bi bi-pencil-square me-2" style="color: var(--dorado);"></i>Editar Reflexión Docente</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="formEditarReflexion" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body p-4" style="background: #F8FAFC;">
+          <div class="mb-form">
+            <label class="form-label-pro">Contenido de la Reflexión</label>
+            <textarea name="contenido" id="edit_reflexion_contenido" class="form-control-pro bg-white" rows="6" required></textarea>
+          </div>
+          <div class="mb-form mt-3 p-3" style="background: white; border: 1px dashed var(--borde); border-radius: 8px;">
+            <label class="form-label-pro" style="color: var(--azul-oscuro);"><i class="bi bi-paperclip me-1"></i>Reemplazar Instrumento Adjunto (Opcional)</label>
+            <input type="file" name="instrumento_file" id="edit_reflexion_archivo" class="form-control-pro bg-light p-2" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx">
+            <small class="text-muted d-block mt-1">Déjalo vacío si deseas conservar el instrumento actual.</small>
+          </div>
+        </div>
+        <div class="modal-footer" style="background: #F8FAFC; border-top: 1px solid var(--borde);">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn-primary-pro" style="width: auto;"><i class="bi bi-save me-1"></i>Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
 <div class="modal fade" id="modalEditarEvidencia" tabindex="-1">
   <div class="modal-dialog">
     <div class="modal-content border-0" style="border-radius: 12px; overflow: hidden;">
@@ -694,6 +750,16 @@
     const selector = document.getElementById('select_tipo_evidencia');
     selector.value = tipoEvidencia;
     const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalSubirEvidencia'));
+    modal.show();
+  }
+
+  function abrirModalEditarReflexion(btn) {
+    const refId = btn.getAttribute('data-id');
+    const contenido = btn.getAttribute('data-contenido') || '';
+    document.getElementById('formEditarReflexion').action = `/docente/clases/{{ clase.id }}/reflexion/${refId}/editar`;
+    document.getElementById('edit_reflexion_contenido').value = contenido;
+    document.getElementById('edit_reflexion_archivo').value = '';
+    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalEditarReflexion'));
     modal.show();
   }
 

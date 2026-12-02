@@ -1,4 +1,5 @@
 import os
+import re
 import csv
 import io
 import hmac
@@ -6,6 +7,7 @@ import time
 import secrets
 import sqlite3
 from datetime import datetime
+from urllib.parse import unquote
 from flask import (Flask, render_template, request, session,
                    redirect, url_for, flash, jsonify, Response)
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -232,6 +234,19 @@ try:
     _conn.commit()
     _conn.close()
 except Exception as e: print("Error en parche Seguridad F1:", e)
+
+# Parche Fase 2: Notificaciones de certificados y cambio obligatorio de contraseña temporal
+for _sql_f2 in [
+    "ALTER TABLE Documentos ADD COLUMN notificacion_leida INTEGER DEFAULT 1",
+    "ALTER TABLE Usuarios ADD COLUMN debe_cambiar_password INTEGER DEFAULT 0",
+]:
+    try:
+        _conn = sqlite3.connect(DB_PATH)
+        _conn.execute(_sql_f2)
+        _conn.commit()
+        _conn.close()
+    except Exception:
+        pass
 # ------------------------------------------------------------------------
 
 TIPOS_FORMACION = ['Taller', 'Seminario', 'Diplomado', 'Posgrado', 'Congreso', 'Jornada Pedagógica', 'Curso en Línea (MOOC)', 'Práctica Docente', 'Otro']
@@ -469,21 +484,21 @@ def requiere_login(rol=None):
         return False
     try:
         con = obtener_conexion()
-        u = con.execute(
-            "SELECT id, nombre, correo, rol, IFNULL(activo, 1) AS activo FROM Usuarios WHERE id = ?",
-            (uid,)
-        ).fetchone()
+        u = con.execute("SELECT * FROM Usuarios WHERE id = ?", (uid,)).fetchone()
         con.close()
     except Exception:
         return False
-    if not u or u['activo'] == 0:
+    u_keys = u.keys() if u else []
+    activo_val = u['activo'] if ('activo' in u_keys and u['activo'] is not None) else 1
+    if not u or activo_val == 0:
         session.clear()
         flash('Tu cuenta ha sido desactivada o la sesión ya no es válida.', 'danger')
         return False
     # Sincronizar cambios de rol/datos hechos por un administrador en tiempo real
-    session['nombre'] = u['nombre']
-    session['correo'] = u['correo']
-    session['rol']    = u['rol']
+    session['nombre']                = u['nombre']
+    session['correo']                = u['correo']
+    session['rol']                   = u['rol']
+    session['debe_cambiar_password'] = int(u['debe_cambiar_password']) if ('debe_cambiar_password' in u_keys and u['debe_cambiar_password']) else 0
     if rol and u['rol'] != rol:
         return False
     return True
@@ -575,7 +590,8 @@ def inject_superadmin():
         es_superadmin=es_superadmin(),
         super_admin_emails=SUPER_ADMIN_EMAILS,
         categorias_actividad=CATEGORIAS_ACTIVIDAD,
-        csrf_token=generar_csrf_token
+        csrf_token=generar_csrf_token,
+        debe_cambiar_password=bool(session.get('debe_cambiar_password'))
     )
 
 def subir_a_firebase(archivo, carpeta, extensiones_validas=EXTENSIONES_PERMITIDAS):
@@ -594,24 +610,82 @@ def subir_a_firebase(archivo, carpeta, extensiones_validas=EXTENSIONES_PERMITIDA
     blob.make_public()
     return blob.public_url
 
+def eliminar_de_firebase(url_publica):
+    """Elimina un archivo antiguo del bucket de Firebase sin interrumpir la operación principal."""
+    if not url_publica or not isinstance(url_publica, str):
+        return
+    try:
+        prefijo = f"https://storage.googleapis.com/{bucket.name}/"
+        if url_publica.startswith(prefijo):
+            ruta_blob = unquote(url_publica[len(prefijo):].split('?', 1)[0])
+            if ruta_blob:
+                blob = bucket.blob(ruta_blob)
+                if blob.exists():
+                    blob.delete()
+    except Exception:
+        pass
+
+def eliminar_evidencia_firebase_si_unica(con, url_archivo):
+    if not url_archivo:
+        return
+    try:
+        cnt = con.execute("SELECT COUNT(*) FROM EvidenciasClase WHERE url_archivo = ?", (url_archivo,)).fetchone()[0]
+        if cnt == 0:
+            eliminar_de_firebase(url_archivo)
+    except Exception:
+        pass
+
 @app.context_processor
 def inject_notificaciones():
     if session.get('rol') == 'Docente':
         try:
+            uid = session.get('usuario_id')
             con = obtener_conexion()
-            notifs = con.execute("""
+            notifs_ev = con.execute("""
                 SELECT e.id as ev_id, e.nombre, e.tipo_evidencia, e.comentario_admin,
                        c.id as clase_id, c.nombre_espacio
                 FROM EvidenciasClase e
                 JOIN MisClases c ON e.clase_id = c.id
                 WHERE c.usuario_id = ? AND e.comentario_admin IS NOT NULL AND e.comentario_admin != '' AND IFNULL(e.feedback_leido, 0) = 0
                 ORDER BY e.id DESC
-            """, (session.get('usuario_id'),)).fetchall()
+            """, (uid,)).fetchall()
+            notifs_cert = con.execute("""
+                SELECT id as doc_id, nombre_actividad, estado, comentario_admin
+                FROM Documentos
+                WHERE usuario_id = ? AND IFNULL(notificacion_leida, 1) = 0
+                ORDER BY id DESC
+            """, (uid,)).fetchall()
             con.close()
-            lista_notifs = [dict(n) for n in notifs]
+            lista_notifs = []
+            for c in notifs_cert:
+                d = dict(c)
+                d['tipo_notif'] = 'certificado'
+                lista_notifs.append(d)
+            for n in notifs_ev:
+                d = dict(n)
+                d['tipo_notif'] = 'evidencia'
+                lista_notifs.append(d)
             return dict(total_notificaciones=len(lista_notifs), notificaciones_detalle=lista_notifs)
-        except Exception: return dict(total_notificaciones=0, notificaciones_detalle=[])
+        except Exception:
+            return dict(total_notificaciones=0, notificaciones_detalle=[])
     return dict(total_notificaciones=0, notificaciones_detalle=[])
+
+@app.route('/docente/notificaciones/leer_todas', methods=['POST'])
+def leer_todas_notificaciones():
+    if not requiere_login(rol='Docente'): return redirect(url_for('login'))
+    uid = session['usuario_id']
+    try:
+        con = obtener_conexion()
+        con.execute("""
+            UPDATE EvidenciasClase SET feedback_leido = 1
+            WHERE clase_id IN (SELECT id FROM MisClases WHERE usuario_id = ?)
+        """, (uid,))
+        con.execute("UPDATE Documentos SET notificacion_leida = 1 WHERE usuario_id = ?", (uid,))
+        con.commit()
+        con.close()
+    except Exception:
+        pass
+    return redirect(request.referrer or url_for('ver_perfil'))
 
 # ─────────────────────────────────────────────
 #  RUTAS DE AUTENTICACIÓN Y SEGURIDAD
@@ -651,12 +725,13 @@ def login():
             limpiar_intentos_auth(llave_cuenta)
             limpiar_intentos_auth(llave_ip)
             session.clear()
-            session['usuario_id'] = usuario['id']
-            session['nombre']     = usuario['nombre']
-            session['correo']     = usuario['correo']
-            session['rol']        = usuario['rol']
-            session['csrf_token'] = secrets.token_urlsafe(32)
-            session.permanent     = True
+            session['usuario_id']            = usuario['id']
+            session['nombre']                = usuario['nombre']
+            session['correo']                = usuario['correo']
+            session['rol']                   = usuario['rol']
+            session['debe_cambiar_password'] = int(usuario['debe_cambiar_password']) if 'debe_cambiar_password' in usuario.keys() and usuario['debe_cambiar_password'] else 0
+            session['csrf_token']            = secrets.token_urlsafe(32)
+            session.permanent                = True
             return redirect(url_for('panel_admin') if usuario['rol'] == 'Administrador' else url_for('ver_perfil'))
         else:
             registrar_intento_auth(llave_cuenta, max_intentos=5, ventana_seg=900, bloqueo_seg=900)
@@ -754,9 +829,10 @@ def cambiar_password():
             con.close()
             return redirect(request.referrer or url_for('ver_perfil'))
         nuevo_hash = generate_password_hash(nuevo)
-        con.execute("UPDATE Usuarios SET password = ? WHERE id = ?", (nuevo_hash, uid))
+        con.execute("UPDATE Usuarios SET password = ?, debe_cambiar_password = 0 WHERE id = ?", (nuevo_hash, uid))
         con.commit()
         con.close()
+        session['debe_cambiar_password'] = 0
         limpiar_intentos_auth(llave_pwd)
         flash('¡Contraseña actualizada exitosamente!', 'success')
     except Exception:
@@ -780,11 +856,14 @@ def ver_perfil():
                 try:
                     url_foto = subir_a_firebase(foto, f'fotos_perfil/docente_{uid}', EXTENSIONES_IMAGEN)
                     con = obtener_conexion()
-                    existe = con.execute("SELECT id FROM PerfilDocente WHERE usuario_id=?", (uid,)).fetchone()
+                    existe = con.execute("SELECT id, foto_url FROM PerfilDocente WHERE usuario_id=?", (uid,)).fetchone()
+                    foto_anterior = existe['foto_url'] if existe else None
                     if existe: con.execute("UPDATE PerfilDocente SET foto_url=? WHERE usuario_id=?", (url_foto, uid))
                     else: con.execute("INSERT INTO PerfilDocente (usuario_id, foto_url) VALUES (?,?)", (uid, url_foto))
                     con.commit()
                     con.close()
+                    if foto_anterior and foto_anterior != url_foto:
+                        eliminar_de_firebase(foto_anterior)
                     flash('¡Foto de perfil actualizada!', 'success')
                 except Exception as e: flash(f'Error al subir foto: {str(e)}', 'danger')
             else: flash(f'Imagen inválida: solo se permiten fotos reales JPG o PNG. ({err_foto})', 'warning')
@@ -854,11 +933,39 @@ def ver_perfil():
     try:
         con = obtener_conexion()
         perfil = con.execute("SELECT * FROM PerfilDocente WHERE usuario_id=?", (uid,)).fetchone()
+        docente_info = con.execute("""
+            SELECT u.correo, c.nombre AS nombre_carrera, c.facultad AS facultad_carrera
+            FROM Usuarios u
+            LEFT JOIN Carreras c ON u.carrera_id = c.id
+            WHERE u.id = ?
+        """, (uid,)).fetchone()
         titulos = con.execute("SELECT * FROM TitulosDocente WHERE usuario_id=? ORDER BY id ASC", (uid,)).fetchall()
         historial_cargos = con.execute("SELECT * FROM HistorialCargosDocente WHERE usuario_id=? ORDER BY id DESC", (uid,)).fetchall()
         con.close()
-    except Exception: perfil, titulos, historial_cargos = None, [], []
-    return render_template('perfil.html', nombre=session['nombre'], perfil=perfil, titulos=titulos, responsabilidad_opts=RESPONSABILIDAD_OPTS, historial_cargos=historial_cargos)
+    except Exception: perfil, docente_info, titulos, historial_cargos = None, None, [], []
+    return render_template('perfil.html', nombre=session['nombre'], perfil=perfil, docente_info=docente_info,
+                           titulos=titulos, responsabilidad_opts=RESPONSABILIDAD_OPTS, historial_cargos=historial_cargos)
+
+@app.route('/docente/expediente')
+def mi_expediente_docente():
+    if not requiere_login(rol='Docente'): return redirect(url_for('login'))
+    uid = session['usuario_id']
+    try:
+        con = obtener_conexion()
+        datos = _cargar_datos_expediente(con, uid)
+        con.close()
+        if not datos:
+            flash('No se pudo cargar tu expediente docente.', 'warning')
+            return redirect(url_for('ver_perfil'))
+        return render_template(
+            'expediente_admin.html',
+            nombre=session['nombre'],
+            modo_docente=True,
+            **datos
+        )
+    except Exception:
+        flash('Error al cargar tu expediente docente.', 'danger')
+        return redirect(url_for('ver_perfil'))
 
 @app.route('/docente/perfil/titulo', methods=['POST'])
 def agregar_titulo():
@@ -923,9 +1030,12 @@ def eliminar_titulo(titulo_id):
     if not requiere_login(rol='Docente'): return redirect(url_for('login'))
     try:
         con = obtener_conexion()
+        row = con.execute("SELECT url_archivo FROM TitulosDocente WHERE id=? AND usuario_id=?", (titulo_id, session['usuario_id'])).fetchone()
         con.execute("DELETE FROM TitulosDocente WHERE id=? AND usuario_id=?", (titulo_id, session['usuario_id']))
         con.commit()
         con.close()
+        if row and row['url_archivo']:
+            eliminar_de_firebase(row['url_archivo'])
         flash('Título eliminado.', 'info')
     except: flash('Error al eliminar.', 'danger')
     return redirect(url_for('ver_perfil'))
@@ -939,6 +1049,9 @@ def inicio_docente():
     uid = session['usuario_id']
     try:
         con = obtener_conexion()
+        # Al entrar a Mis Certificados, marcar como leídas las notificaciones de certificados evaluados
+        con.execute("UPDATE Documentos SET notificacion_leida = 1 WHERE usuario_id = ? AND IFNULL(notificacion_leida, 1) = 0", (uid,))
+        con.commit()
         documentos = con.execute("SELECT * FROM Documentos WHERE usuario_id = ? ORDER BY id DESC", (uid,)).fetchall()
         stats = con.execute("SELECT COUNT(*) as total, COALESCE(SUM(CASE WHEN estado='Aprobado' THEN 1 ELSE 0 END), 0) as aprobados, COALESCE(SUM(CASE WHEN estado='Pendiente' THEN 1 ELSE 0 END), 0) as pendientes, COALESCE(SUM(CASE WHEN estado='Aprobado' THEN horas ELSE 0 END), 0) as horas_aprobadas FROM Documentos WHERE usuario_id = ?", (uid,)).fetchone()
         con.close()
@@ -1010,10 +1123,12 @@ def editar_certificado(doc_id):
 
         # Archivo nuevo (opcional)
         url_archivo = doc['url_archivo']
+        archivo_anterior = None
         archivo = request.files.get('certificado_file')
         if archivo and archivo.filename != '':
             ok_arch, _, err_arch = validar_archivo_seguro(archivo, EXTENSIONES_PERMITIDAS)
             if ok_arch:
+                archivo_anterior = doc['url_archivo']
                 url_archivo = subir_a_firebase(archivo, f"portafolios/docente_{uid}", EXTENSIONES_PERMITIDAS)
             else:
                 con.close()
@@ -1029,12 +1144,39 @@ def editar_certificado(doc_id):
         """, (nombre_actividad, tipo_final, institucion, fecha_emision, horas, url_archivo, nuevo_estado, doc_id, uid))
         con.commit()
         con.close()
+        if archivo_anterior and archivo_anterior != url_archivo:
+            eliminar_de_firebase(archivo_anterior)
         if doc['estado'] == 'Rechazado':
             flash('¡Certificado actualizado y reenviado a revisión (Pendiente)!', 'success')
         else:
             flash('¡Certificado actualizado correctamente!', 'success')
     except Exception as e:
         flash(f'Error al actualizar el certificado: {str(e)}', 'danger')
+    return redirect(url_for('inicio_docente'))
+
+@app.route('/docente/certificado/<int:doc_id>/eliminar', methods=['POST'])
+def eliminar_certificado(doc_id):
+    if not requiere_login(rol='Docente'): return redirect(url_for('login'))
+    uid = session['usuario_id']
+    try:
+        con = obtener_conexion()
+        doc = con.execute("SELECT id, estado, url_archivo, nombre_actividad FROM Documentos WHERE id=? AND usuario_id=?", (doc_id, uid)).fetchone()
+        if not doc:
+            con.close()
+            flash('No tienes permiso para eliminar este certificado.', 'danger')
+            return redirect(url_for('inicio_docente'))
+        if doc['estado'] == 'Aprobado':
+            con.close()
+            flash('Un certificado ya aprobado no puede eliminarse.', 'warning')
+            return redirect(url_for('inicio_docente'))
+        con.execute("DELETE FROM Documentos WHERE id=? AND usuario_id=?", (doc_id, uid))
+        con.commit()
+        con.close()
+        if doc['url_archivo']:
+            eliminar_de_firebase(doc['url_archivo'])
+        flash(f'Certificado "{doc["nombre_actividad"]}" eliminado.', 'info')
+    except Exception as e:
+        flash(f'Error al eliminar certificado: {str(e)}', 'danger')
     return redirect(url_for('inicio_docente'))
 
 # ─────────────────────────────────────────────
@@ -1261,8 +1403,11 @@ def eliminar_evidencia(clase_id, ev_id):
         con = obtener_conexion()
         prop = con.execute("SELECT id FROM MisClases WHERE id=? AND usuario_id=?", (clase_id, uid)).fetchone()
         if prop:
+            ev_row = con.execute("SELECT url_archivo FROM EvidenciasClase WHERE id=? AND clase_id=?", (ev_id, clase_id)).fetchone()
             con.execute("DELETE FROM EvidenciasClase WHERE id=? AND clase_id=?", (ev_id, clase_id))
             con.commit()
+            if ev_row and ev_row['url_archivo']:
+                eliminar_evidencia_firebase_si_unica(con, ev_row['url_archivo'])
             flash('Evidencia eliminada.', 'info')
         con.close()
     except: flash('Error al eliminar.', 'danger')
@@ -1312,6 +1457,50 @@ def subir_reflexion(clase_id):
         flash('Error al guardar la reflexión en la base de datos.', 'danger')
     return redirect(url_for('detalle_clase', clase_id=clase_id))
 
+@app.route('/docente/clases/<int:clase_id>/reflexion/<int:ref_id>/editar', methods=['POST'])
+def editar_reflexion(clase_id, ref_id):
+    if not requiere_login(rol='Docente'): return redirect(url_for('login'))
+    uid = session['usuario_id']
+    contenido = request.form.get('contenido', '').strip()
+    archivo = request.files.get('instrumento_file')
+    if not contenido:
+        flash('El contenido de la reflexión no puede estar vacío.', 'warning')
+        return redirect(url_for('detalle_clase', clase_id=clase_id))
+    try:
+        con = obtener_conexion()
+        prop = con.execute("SELECT id FROM MisClases WHERE id=? AND usuario_id=?", (clase_id, uid)).fetchone()
+        if not prop:
+            con.close()
+            flash('No tienes permiso para editar reflexiones de esta asignación.', 'danger')
+            return redirect(url_for('mis_clases'))
+        ref = con.execute("SELECT id, url_instrumento FROM ReflexionesClase WHERE id=? AND clase_id=?", (ref_id, clase_id)).fetchone()
+        if not ref:
+            con.close()
+            flash('Reflexión no encontrada.', 'danger')
+            return redirect(url_for('detalle_clase', clase_id=clase_id))
+
+        url_instrumento = ref['url_instrumento']
+        url_anterior = None
+        if archivo and archivo.filename != '':
+            ok_arch, _, err_arch = validar_archivo_seguro(archivo, EXTENSIONES_PERMITIDAS)
+            if not ok_arch:
+                con.close()
+                flash(f'El archivo adjunto no es válido: {err_arch}', 'warning')
+                return redirect(url_for('detalle_clase', clase_id=clase_id))
+            url_anterior = url_instrumento
+            url_instrumento = subir_a_firebase(archivo, f"reflexiones/clase_{clase_id}", EXTENSIONES_PERMITIDAS)
+
+        con.execute("UPDATE ReflexionesClase SET contenido=?, url_instrumento=? WHERE id=? AND clase_id=?",
+                    (contenido, url_instrumento, ref_id, clase_id))
+        con.commit()
+        con.close()
+        if url_anterior and url_anterior != url_instrumento:
+            eliminar_de_firebase(url_anterior)
+        flash('¡Reflexión actualizada correctamente!', 'success')
+    except Exception as e:
+        flash(f'Error al actualizar reflexión: {str(e)}', 'danger')
+    return redirect(url_for('detalle_clase', clase_id=clase_id))
+
 @app.route('/docente/clases/<int:clase_id>/reflexion/<int:ref_id>/eliminar', methods=['POST'])
 def eliminar_reflexion(clase_id, ref_id):
     if not requiere_login(rol='Docente'): return redirect(url_for('login'))
@@ -1323,9 +1512,12 @@ def eliminar_reflexion(clase_id, ref_id):
             con.close()
             flash('No tienes permiso para eliminar reflexiones de esta asignación.', 'danger')
             return redirect(url_for('mis_clases'))
+        ref_row = con.execute("SELECT url_instrumento FROM ReflexionesClase WHERE id=? AND clase_id=?", (ref_id, clase_id)).fetchone()
         con.execute("DELETE FROM ReflexionesClase WHERE id=? AND clase_id=?", (ref_id, clase_id))
         con.commit()
         con.close()
+        if ref_row and ref_row['url_instrumento']:
+            eliminar_de_firebase(ref_row['url_instrumento'])
         flash('Reflexión eliminada de tu diario.', 'info')
     except: flash('Error al eliminar reflexión.', 'danger')
     return redirect(url_for('detalle_clase', clase_id=clase_id))
@@ -1339,9 +1531,11 @@ def panel_admin():
     filtro_estado = request.args.get('estado', 'Todos')
     filtro_docente = request.args.get('docente', '').strip().lower()
     filtro_carrera_raw = request.args.get('carrera', 'Todas').strip()
+    filtro_anio = request.args.get('anio', 'Todos').strip()
     scope = None
     carreras = []
     catalogo_evidencias = []
+    anios_disponibles = []
     try:
         con = obtener_conexion()
         scope = obtener_scope_admin(con)
@@ -1356,8 +1550,8 @@ def panel_admin():
                 kpis_vacio = {'total_docentes': 0, 'total_docs': 0, 'pendientes': 0, 'aprobados': 0, 'horas_aprobadas': 0}
                 return render_template('panel_admin.html', nombre=session['nombre'], documentos=[], kpis=kpis_vacio,
                                        docentes_agrupados=[], filtro_estado=filtro_estado, filtro_docente=filtro_docente,
-                                       filtro_carrera='Todas', carreras=carreras, scope_admin=scope,
-                                       catalogo_evidencias=catalogo_evidencias)
+                                       filtro_carrera='Todas', filtro_anio=filtro_anio, anios_disponibles=[],
+                                       carreras=carreras, scope_admin=scope, catalogo_evidencias=catalogo_evidencias)
             carrera_filtrada_id = scope['carrera_id']
         elif filtro_carrera_raw.isdigit():
             carrera_filtrada_id = int(filtro_carrera_raw)
@@ -1384,7 +1578,7 @@ def panel_admin():
             query += " WHERE " + " AND ".join(conds)
         query += " ORDER BY d.id DESC"
         documentos = con.execute(query, params).fetchall()
-        
+
         docentes_resumen = {}
         for doc in documentos:
             uid = doc['usuario_id']
@@ -1398,7 +1592,8 @@ def panel_admin():
                     'pendientes': 0,
                     'aprobados': 0,
                     'documentos': [],
-                    'clases': []
+                    'clases': [],
+                    'cumplimiento_promedio': None
                 }
             docentes_resumen[uid]['total_docs'] += 1
             if doc['estado'] == 'Pendiente':
@@ -1433,22 +1628,66 @@ def panel_admin():
                         'pendientes': 0,
                         'aprobados': 0,
                         'documentos': [],
-                        'clases': []
+                        'clases': [],
+                        'cumplimiento_promedio': None
                     }
 
-        # Cargar clases para cada docente
-        for uid in docentes_resumen:
-            clases_db = con.execute("SELECT * FROM MisClases WHERE usuario_id = ? ORDER BY fecha_creacion DESC", (uid,)).fetchall()
-            clases_list = []
-            for c in clases_db:
-                cd = dict(c)
-                cd['total_evidencias'] = con.execute("SELECT COUNT(*) as cnt FROM EvidenciasClase WHERE clase_id = ?", (c['id'],)).fetchone()['cnt']
-                cd['total_reflexiones'] = con.execute("SELECT COUNT(*) as cnt FROM ReflexionesClase WHERE clase_id = ?", (c['id'],)).fetchone()['cnt']
-                clases_list.append(cd)
-            docentes_resumen[uid]['clases'] = clases_list
+        # Cargar TODAS las clases y sus métricas en una sola consulta agrupada (sin N+1)
+        uids = list(docentes_resumen.keys())
+        anios_set = set()
+        if uids:
+            placeholders = ','.join(['?'] * len(uids))
+            clases_agg = con.execute(f"""
+                SELECT mc.*,
+                       COALESCE(ev.total_evidencias, 0) AS total_evidencias,
+                       COALESCE(ev.tipos_completados, 0) AS tipos_completados,
+                       COALESCE(rf.total_reflexiones, 0) AS total_reflexiones,
+                       COALESCE(ct.total_tipos_clase, 0) AS total_tipos_clase
+                FROM MisClases mc
+                LEFT JOIN (
+                    SELECT clase_id, COUNT(*) AS total_evidencias, COUNT(DISTINCT tipo_evidencia) AS tipos_completados
+                    FROM EvidenciasClase
+                    GROUP BY clase_id
+                ) ev ON ev.clase_id = mc.id
+                LEFT JOIN (
+                    SELECT clase_id, COUNT(*) AS total_reflexiones
+                    FROM ReflexionesClase
+                    GROUP BY clase_id
+                ) rf ON rf.clase_id = mc.id
+                LEFT JOIN (
+                    SELECT clase_id, COUNT(*) AS total_tipos_clase
+                    FROM ClaseTiposEvidencia
+                    GROUP BY clase_id
+                ) ct ON ct.clase_id = mc.id
+                WHERE mc.usuario_id IN ({placeholders})
+                ORDER BY mc.fecha_creacion DESC, mc.id DESC
+            """, uids).fetchall()
 
+            cat_defaults = {k: len(v) for k, v in EVIDENCIAS_BASE_POR_CATEGORIA.items()}
+            for c in clases_agg:
+                periodo_txt = c['periodo'] or ''
+                m_anio = re.search(r'\b(20\d{2})\b', periodo_txt)
+                if m_anio:
+                    anios_set.add(m_anio.group(1))
+                if filtro_anio and filtro_anio != 'Todos' and filtro_anio not in periodo_txt:
+                    continue
+                cd = dict(c)
+                cat_act = cd.get('categoria_actividad') or 'Clase'
+                denom = cd['total_tipos_clase'] if cd['total_tipos_clase'] > 0 else cat_defaults.get(cat_act, len(TIPOS_EVIDENCIA))
+                pct = min(100, round((cd['tipos_completados'] / denom) * 100)) if denom > 0 else 0
+                cd['total_tipos_clase'] = denom
+                cd['cumplimiento_pct'] = pct
+                docentes_resumen[cd['usuario_id']]['clases'].append(cd)
+
+            for uid_k, info_d in docentes_resumen.items():
+                if info_d['clases']:
+                    info_d['cumplimiento_promedio'] = round(
+                        sum(cl['cumplimiento_pct'] for cl in info_d['clases']) / len(info_d['clases'])
+                    )
+
+        anios_disponibles = sorted(anios_set, reverse=True)
         docentes_agrupados = sorted(docentes_resumen.values(), key=lambda x: (-x['pendientes'], x['nombre_docente']))
-        
+
         if carrera_filtrada_id is not None:
             kpis = con.execute("""
                 SELECT
@@ -1471,6 +1710,7 @@ def panel_admin():
     return render_template('panel_admin.html', nombre=session['nombre'], documentos=documentos, kpis=kpis,
                            docentes_agrupados=docentes_agrupados, filtro_estado=filtro_estado,
                            filtro_docente=filtro_docente, filtro_carrera=filtro_carrera_raw,
+                           filtro_anio=filtro_anio, anios_disponibles=anios_disponibles,
                            carreras=carreras, scope_admin=scope, catalogo_evidencias=catalogo_evidencias)
 
 @app.route('/actualizar_estado/<int:doc_id>', methods=['POST'])
@@ -1488,7 +1728,10 @@ def actualizar_estado(doc_id):
             con.close()
             flash('No tienes permiso para evaluar documentos fuera de tu carrera.', 'danger')
             return redirect(url_for('panel_admin'))
-        con.execute("UPDATE Documentos SET estado = ?, comentario_admin = ? WHERE id = ?", (nuevo_estado, request.form.get('comentario', '').strip(), doc_id))
+        comentario = request.form.get('comentario', '').strip()
+        notif_leida = 0 if (nuevo_estado in ('Aprobado', 'Rechazado') or comentario) else 1
+        con.execute("UPDATE Documentos SET estado = ?, comentario_admin = ?, notificacion_leida = ? WHERE id = ?",
+                    (nuevo_estado, comentario, notif_leida, doc_id))
         con.commit()
         con.close()
         flash('Estado actualizado.', 'success')
@@ -1626,6 +1869,8 @@ def eliminar_tipo_evidencia_clase(clase_id):
 def exportar_csv():
     if not requiere_login(rol='Administrador'): return redirect(url_for('login'))
     filtro_carrera_raw = request.args.get('carrera', 'Todas').strip()
+    filtro_estado = request.args.get('estado', 'Todos').strip()
+    filtro_docente = request.args.get('docente', '').strip().lower()
     try:
         con = obtener_conexion()
         scope = obtener_scope_admin(con)
@@ -1652,6 +1897,12 @@ def exportar_csv():
         if carrera_filtrada_id is not None:
             sql += " AND u.carrera_id = ?"
             params.append(carrera_filtrada_id)
+        if filtro_estado and filtro_estado != 'Todos' and filtro_estado in ESTADOS_CERTIFICADO:
+            sql += " AND d.estado = ?"
+            params.append(filtro_estado)
+        if filtro_docente:
+            sql += " AND LOWER(u.nombre) LIKE ?"
+            params.append(f'%{filtro_docente}%')
         sql += " ORDER BY u.nombre, d.fecha_registro DESC"
         filas = con.execute(sql, params).fetchall()
         con.close()
@@ -1659,10 +1910,100 @@ def exportar_csv():
         flash('Error al generar el reporte.', 'danger')
         return redirect(url_for('panel_admin'))
     output = io.StringIO()
+    output.write('\ufeff')  # BOM UTF-8 para compatibilidad directa con Excel
     writer = csv.writer(output)
     writer.writerow(['Docente', 'Correo', 'Carrera', 'Actividad', 'Tipo de Formación', 'Institución', 'Fecha Emisión', 'Horas', 'Estado', 'Comentario Admin', 'Fecha Registro', 'URL Archivo'])
     for fila in filas: writer.writerow(list(fila))
-    return Response(output.getvalue(), mimetype='text/csv', headers={'Content-Disposition': f'attachment; filename=portafolio_docente_{datetime.now().strftime("%Y%m%d")}.csv'})
+    return Response(
+        output.getvalue(),
+        mimetype='text/csv; charset=utf-8',
+        headers={'Content-Disposition': f'attachment; filename=certificados_portafolio_{datetime.now().strftime("%Y%m%d")}.csv'}
+    )
+
+@app.route('/admin/exportar_carga_csv')
+def exportar_carga_csv():
+    if not requiere_login(rol='Administrador'): return redirect(url_for('login'))
+    filtro_carrera_raw = request.args.get('carrera', 'Todas').strip()
+    filtro_docente = request.args.get('docente', '').strip().lower()
+    filtro_anio = request.args.get('anio', 'Todos').strip()
+    try:
+        con = obtener_conexion()
+        scope = obtener_scope_admin(con)
+        carrera_filtrada_id = None
+        if not scope['es_superadmin']:
+            if scope['sin_carrera']:
+                con.close()
+                flash('No tienes una carrera asignada para exportar datos.', 'warning')
+                return redirect(url_for('panel_admin'))
+            carrera_filtrada_id = scope['carrera_id']
+        elif filtro_carrera_raw.isdigit():
+            carrera_filtrada_id = int(filtro_carrera_raw)
+
+        sql = """
+            SELECT u.nombre AS docente, u.correo, IFNULL(c.nombre, 'Sin carrera') AS carrera,
+                   mc.id AS clase_id, IFNULL(mc.categoria_actividad, 'Clase') AS categoria,
+                   mc.nombre_espacio, IFNULL(mc.codigo, '') AS codigo, IFNULL(mc.seccion, '') AS seccion,
+                   mc.periodo, IFNULL(mc.modalidad, '') AS modalidad,
+                   COALESCE(ct.total_tipos, 0) AS total_tipos,
+                   COALESCE(ev.tipos_cubiertos, 0) AS tipos_cubiertos,
+                   COALESCE(ev.total_evidencias, 0) AS total_evidencias,
+                   COALESCE(rf.total_reflexiones, 0) AS total_reflexiones
+            FROM MisClases mc
+            JOIN Usuarios u ON mc.usuario_id = u.id
+            LEFT JOIN Carreras c ON u.carrera_id = c.id
+            LEFT JOIN (
+                SELECT clase_id, COUNT(*) AS total_evidencias, COUNT(DISTINCT tipo_evidencia) AS tipos_cubiertos
+                FROM EvidenciasClase GROUP BY clase_id
+            ) ev ON ev.clase_id = mc.id
+            LEFT JOIN (
+                SELECT clase_id, COUNT(*) AS total_reflexiones
+                FROM ReflexionesClase GROUP BY clase_id
+            ) rf ON rf.clase_id = mc.id
+            LEFT JOIN (
+                SELECT clase_id, COUNT(*) AS total_tipos
+                FROM ClaseTiposEvidencia GROUP BY clase_id
+            ) ct ON ct.clase_id = mc.id
+            WHERE u.rol = 'Docente'
+        """
+        params = []
+        if carrera_filtrada_id is not None:
+            sql += " AND u.carrera_id = ?"
+            params.append(carrera_filtrada_id)
+        if filtro_docente:
+            sql += " AND LOWER(u.nombre) LIKE ?"
+            params.append(f'%{filtro_docente}%')
+        if filtro_anio and filtro_anio != 'Todos':
+            sql += " AND mc.periodo LIKE ?"
+            params.append(f'%{filtro_anio}%')
+        sql += " ORDER BY u.nombre ASC, mc.id DESC"
+        filas = con.execute(sql, params).fetchall()
+        con.close()
+    except Exception:
+        flash('Error al generar el reporte de carga académica.', 'danger')
+        return redirect(url_for('panel_admin'))
+
+    cat_defaults = {k: len(v) for k, v in EVIDENCIAS_BASE_POR_CATEGORIA.items()}
+    output = io.StringIO()
+    output.write('\ufeff')
+    writer = csv.writer(output)
+    writer.writerow([
+        'Docente', 'Correo', 'Carrera', 'ID Folio', 'Categoría', 'Espacio / Proyecto',
+        'Código', 'Sección', 'Período', 'Modalidad', 'Categorías Requeridas',
+        'Categorías Cubiertas', 'Cumplimiento (%)', 'Total Evidencias', 'Total Reflexiones'
+    ])
+    for r in filas:
+        denom = r['total_tipos'] if r['total_tipos'] > 0 else cat_defaults.get(r['categoria'], len(TIPOS_EVIDENCIA))
+        pct = min(100, round((r['tipos_cubiertos'] / denom) * 100)) if denom > 0 else 0
+        writer.writerow([
+            r['docente'], r['correo'], r['carrera'], f"ID #{r['clase_id']:04d}", r['categoria'],
+            r['nombre_espacio'], r['codigo'], r['seccion'], r['periodo'], r['modalidad'],
+            denom, r['tipos_cubiertos'], f"{pct}%", r['total_evidencias'], r['total_reflexiones']
+        ])
+    return Response(
+        output.getvalue(),
+        mimetype='text/csv; charset=utf-8',
+        headers={'Content-Disposition': f'attachment; filename=carga_academica_cumplimiento_{datetime.now().strftime("%Y%m%d")}.csv'}
+    )
 
 @app.route('/admin/estadisticas')
 def estadisticas_json():
@@ -1703,6 +2044,48 @@ def estadisticas_json():
         return jsonify({'por_tipo': [dict(r) for r in por_tipo], 'por_docente': [dict(r) for r in por_docente]})
     except Exception as e: return jsonify({'error': str(e)}), 500
 
+def _cargar_datos_expediente(con, docente_id):
+    docente = con.execute("""
+        SELECT u.id, u.nombre, u.correo, c.nombre AS nombre_carrera,
+               p.curriculum, p.facultad, p.departamento, p.filosofia_ensenanza,
+               p.foto_url, p.cv_url, p.redes_sociales, p.premios, p.premios_url,
+               p.responsabilidad, p.filosofia_url
+        FROM Usuarios u
+        LEFT JOIN Carreras c ON u.carrera_id = c.id
+        LEFT JOIN PerfilDocente p ON u.id = p.usuario_id
+        WHERE u.id = ? AND u.rol = 'Docente'
+    """, (docente_id,)).fetchone()
+    if not docente:
+        return None
+    titulos = con.execute("SELECT * FROM TitulosDocente WHERE usuario_id=? ORDER BY id ASC", (docente_id,)).fetchall()
+    certificados = con.execute("SELECT * FROM Documentos WHERE usuario_id = ? ORDER BY id DESC", (docente_id,)).fetchall()
+    historial_cargos = con.execute("SELECT * FROM HistorialCargosDocente WHERE usuario_id = ? ORDER BY id DESC", (docente_id,)).fetchall()
+    clases_db = con.execute("SELECT * FROM MisClases WHERE usuario_id = ? ORDER BY fecha_creacion DESC", (docente_id,)).fetchall()
+    catalogo_evidencias = obtener_catalogo_evidencias(con, solo_activos=True)
+    clases = []
+    for c in clases_db:
+        cd = dict(c)
+        cd['tipos_evidencia'] = obtener_tipos_clase(con, c['id'])
+        cd['evidencias'] = con.execute("SELECT * FROM EvidenciasClase WHERE clase_id = ? ORDER BY id DESC", (c['id'],)).fetchall()
+        cd['reflexiones'] = con.execute("SELECT * FROM ReflexionesClase WHERE clase_id = ? ORDER BY fecha_registro DESC", (c['id'],)).fetchall()
+        clases.append(cd)
+    horas_totales = 0
+    for c in certificados:
+        if c['estado'] == 'Aprobado':
+            try:
+                horas_totales += max(0, int(c['horas']))
+            except (ValueError, TypeError):
+                pass
+    return dict(
+        docente=docente,
+        titulos=titulos,
+        certificados=certificados,
+        clases=clases,
+        horas_totales=horas_totales,
+        catalogo_evidencias=catalogo_evidencias,
+        historial_cargos=historial_cargos
+    )
+
 @app.route('/admin/expediente/<int:docente_id>')
 def expediente_docente(docente_id):
     if not requiere_login(rol='Administrador'): return redirect(url_for('login'))
@@ -1713,42 +2096,11 @@ def expediente_docente(docente_id):
             con.close()
             flash('No tienes permiso para ver expedientes de docentes de otra carrera.', 'danger')
             return redirect(url_for('panel_admin'))
-        docente = con.execute("""
-            SELECT u.id, u.nombre, u.correo, c.nombre AS nombre_carrera,
-                   p.curriculum, p.facultad, p.departamento, p.filosofia_ensenanza,
-                   p.foto_url, p.cv_url, p.redes_sociales, p.premios, p.premios_url,
-                   p.responsabilidad, p.filosofia_url
-            FROM Usuarios u
-            LEFT JOIN Carreras c ON u.carrera_id = c.id
-            LEFT JOIN PerfilDocente p ON u.id = p.usuario_id
-            WHERE u.id = ? AND u.rol = 'Docente'
-        """, (docente_id,)).fetchone()
-        if not docente:
-            con.close()
-            return redirect(url_for('panel_admin'))
-        titulos = con.execute("SELECT * FROM TitulosDocente WHERE usuario_id=? ORDER BY id ASC", (docente_id,)).fetchall()
-        certificados = con.execute("SELECT * FROM Documentos WHERE usuario_id = ? ORDER BY id DESC", (docente_id,)).fetchall()
-        historial_cargos = con.execute("SELECT * FROM HistorialCargosDocente WHERE usuario_id = ? ORDER BY id DESC", (docente_id,)).fetchall()
-        clases_db = con.execute("SELECT * FROM MisClases WHERE usuario_id = ? ORDER BY fecha_creacion DESC", (docente_id,)).fetchall()
-        catalogo_evidencias = obtener_catalogo_evidencias(con, solo_activos=True)
-        clases = []
-        for c in clases_db:
-            cd = dict(c)
-            cd['tipos_evidencia'] = obtener_tipos_clase(con, c['id'])
-            cd['evidencias'] = con.execute("SELECT * FROM EvidenciasClase WHERE clase_id = ? ORDER BY id DESC", (c['id'],)).fetchall()
-            cd['reflexiones'] = con.execute("SELECT * FROM ReflexionesClase WHERE clase_id = ? ORDER BY fecha_registro DESC", (c['id'],)).fetchall()
-            clases.append(cd)
+        datos = _cargar_datos_expediente(con, docente_id)
         con.close()
-        horas_totales = 0
-        for c in certificados:
-            if c['estado'] == 'Aprobado':
-                try:
-                    horas_totales += max(0, int(c['horas']))
-                except (ValueError, TypeError):
-                    pass
-        return render_template('expediente_admin.html', nombre=session['nombre'], docente=docente, titulos=titulos,
-                               certificados=certificados, clases=clases, horas_totales=horas_totales,
-                               catalogo_evidencias=catalogo_evidencias, historial_cargos=historial_cargos)
+        if not datos:
+            return redirect(url_for('panel_admin'))
+        return render_template('expediente_admin.html', nombre=session['nombre'], modo_docente=False, **datos)
     except: return redirect(url_for('panel_admin'))
 
 # ─────────────────────────────────────────────
@@ -1764,14 +2116,24 @@ def admin_usuarios():
     try:
         con = obtener_conexion()
         carreras_raw = con.execute("SELECT id, nombre, facultad FROM Carreras ORDER BY nombre ASC").fetchall()
+        conteos_carrera = {
+            r['carrera_id']: r['cnt']
+            for r in con.execute("SELECT carrera_id, COUNT(*) AS cnt FROM Usuarios WHERE rol='Docente' AND carrera_id IS NOT NULL GROUP BY carrera_id").fetchall()
+        }
+        autoridades_carrera = {}
+        for au in con.execute("""
+            SELECT carrera_id, cargo_admin, nombre
+            FROM Usuarios
+            WHERE rol='Administrador' AND carrera_id IS NOT NULL AND IFNULL(activo, 1) = 1
+        """).fetchall():
+            autoridades_carrera[(au['carrera_id'], au['cargo_admin'])] = au['nombre']
+
         carreras = []
         for c in carreras_raw:
             cd = dict(c)
-            cd['total_docentes'] = con.execute("SELECT COUNT(*) FROM Usuarios WHERE rol='Docente' AND carrera_id=?", (c['id'],)).fetchone()[0]
-            jefe = con.execute("SELECT nombre FROM Usuarios WHERE rol='Administrador' AND carrera_id=? AND cargo_admin='Jefe de Departamento' AND IFNULL(activo,1)=1", (c['id'],)).fetchone()
-            coord = con.execute("SELECT nombre FROM Usuarios WHERE rol='Administrador' AND carrera_id=? AND cargo_admin='Coordinador de Carrera' AND IFNULL(activo,1)=1", (c['id'],)).fetchone()
-            cd['jefe_nombre'] = jefe['nombre'] if jefe else None
-            cd['coord_nombre'] = coord['nombre'] if coord else None
+            cd['total_docentes'] = conteos_carrera.get(c['id'], 0)
+            cd['jefe_nombre'] = autoridades_carrera.get((c['id'], 'Jefe de Departamento'))
+            cd['coord_nombre'] = autoridades_carrera.get((c['id'], 'Coordinador de Carrera'))
             carreras.append(cd)
 
         docentes = con.execute("""
@@ -2004,9 +2366,9 @@ def restablecer_password(uid):
         
         if usuario:
             hash_pass = generate_password_hash(nueva_password)
-            con.execute("UPDATE Usuarios SET password=? WHERE id=?", (hash_pass, uid))
+            con.execute("UPDATE Usuarios SET password=?, debe_cambiar_password=1 WHERE id=?", (hash_pass, uid))
             con.commit()
-            flash(f'Contraseña actualizada exitosamente para {usuario["nombre"]}.', 'success')
+            flash(f'Contraseña temporal actualizada para {usuario["nombre"]}. Se le solicitará cambiarla al ingresar.', 'success')
         else:
             flash('Usuario no encontrado.', 'danger')
             
@@ -2107,11 +2469,17 @@ def admin_eliminar_clase(clase_id):
             return redirect(url_for('panel_admin'))
         uid = clase['usuario_id']
         nombre_clase = clase['nombre_espacio']
+        urls_ev = [r['url_archivo'] for r in con.execute('SELECT url_archivo FROM EvidenciasClase WHERE clase_id=?', (clase_id,)).fetchall() if r['url_archivo']]
+        urls_ref = [r['url_instrumento'] for r in con.execute('SELECT url_instrumento FROM ReflexionesClase WHERE clase_id=?', (clase_id,)).fetchall() if r['url_instrumento']]
         con.execute('DELETE FROM EvidenciasClase WHERE clase_id=?', (clase_id,))
         con.execute('DELETE FROM ClaseTiposEvidencia WHERE clase_id=?', (clase_id,))
         con.execute('DELETE FROM ReflexionesClase WHERE clase_id=?', (clase_id,))
         con.execute('DELETE FROM MisClases WHERE id=?', (clase_id,))
         con.commit()
+        for u_ev in urls_ev:
+            eliminar_evidencia_firebase_si_unica(con, u_ev)
+        for u_rf in urls_ref:
+            eliminar_de_firebase(u_rf)
         con.close()
         flash(f'La clase "{nombre_clase}" y sus registros fueron eliminados correctamente.', 'info')
         return redirect(url_for('expediente_docente', docente_id=uid))

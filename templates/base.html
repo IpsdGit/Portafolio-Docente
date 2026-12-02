@@ -67,6 +67,18 @@
   document.addEventListener('submit', function(e) {
     asegurarCsrfEnFormulario(e.target);
   }, true);
+  document.addEventListener('submit', function(e) {
+    if (e.defaultPrevented) return;
+    var form = e.target;
+    if (!form || !form.method || form.method.toUpperCase() !== 'POST') return;
+    if (!form.querySelector('input[type="file"]')) return;
+    var btn = form.querySelector('button[type="submit"]:not([disabled])');
+    if (btn) {
+      btn.disabled = true;
+      btn.dataset.origHtml = btn.innerHTML;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Subiendo...';
+    }
+  }, false);
 </script>
 {% block scripts %}{% endblock %}
 </body>

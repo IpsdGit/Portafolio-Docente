@@ -126,8 +126,15 @@
 
   <div class="card-pro fade-in-up delay-2">
     <div class="card-pro-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-      <h5 style="margin:0;"><i class="bi bi-file-earmark-text-fill me-2" style="color:var(--azul-claro)"></i>Documentos Registrados</h5>
-      <a href="{{ url_for('exportar_csv', carrera=filtro_carrera) }}" class="btn-export"><i class="bi bi-filetype-csv me-1"></i> Exportar CSV</a>
+      <h5 style="margin:0;"><i class="bi bi-file-earmark-text-fill me-2" style="color:var(--azul-claro)"></i>Monitoreo de Docentes y Evidencias</h5>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('exportar_carga_csv', carrera=filtro_carrera, docente=filtro_docente, anio=filtro_anio) }}" class="btn-export" style="background: white; color: var(--azul-oscuro); border: 1px solid var(--borde);" title="Exportar cumplimiento de Carga Académica (compatible con Excel)">
+          <i class="bi bi-file-earmark-spreadsheet-fill me-1" style="color: var(--exito);"></i>CSV Carga Académica
+        </a>
+        <a href="{{ url_for('exportar_csv', carrera=filtro_carrera, estado=filtro_estado, docente=filtro_docente) }}" class="btn-export" title="Exportar certificados filtrados (compatible con Excel)">
+          <i class="bi bi-filetype-csv me-1"></i>CSV Certificados
+        </a>
+      </div>
     </div>
     
     <div class="card-pro-body" style="background:#F8FAFC; border-bottom:1px solid var(--borde);">
@@ -135,7 +142,7 @@
         {% if es_superadmin and carreras %}
         <div>
           <label class="form-label-pro" style="font-size:0.75rem;">Filtrar por Carrera</label>
-          <select name="carrera" class="form-control-pro" style="padding:0.3rem 0.5rem; font-size:0.85rem; width:220px;">
+          <select name="carrera" class="form-control-pro" style="padding:0.3rem 0.5rem; font-size:0.85rem; width:210px;">
             <option value="Todas" {% if filtro_carrera == 'Todas' %}selected{% endif %}>Todas las Carreras</option>
             {% for c in carreras %}
             <option value="{{ c.id }}" {% if filtro_carrera == (c.id|string) %}selected{% endif %}>{{ c.nombre }}</option>
@@ -144,19 +151,33 @@
         </div>
         {% endif %}
         <div>
-          <label class="form-label-pro" style="font-size:0.75rem;">Filtrar por Estado</label>
-          <select name="estado" class="form-control-pro" style="padding:0.3rem 0.5rem; font-size:0.85rem; width:150px;">
+          <label class="form-label-pro" style="font-size:0.75rem;">Estado Certificados</label>
+          <select name="estado" class="form-control-pro" style="padding:0.3rem 0.5rem; font-size:0.85rem; width:145px;">
             <option value="Todos" {% if filtro_estado == 'Todos' %}selected{% endif %}>Todos</option>
             <option value="Pendiente" {% if filtro_estado == 'Pendiente' %}selected{% endif %}>Pendientes</option>
             <option value="Aprobado" {% if filtro_estado == 'Aprobado' %}selected{% endif %}>Aprobados</option>
             <option value="Rechazado" {% if filtro_estado == 'Rechazado' %}selected{% endif %}>Rechazados</option>
           </select>
         </div>
+        {% if anios_disponibles %}
+        <div>
+          <label class="form-label-pro" style="font-size:0.75rem;">Año Carga Académica</label>
+          <select name="anio" class="form-control-pro" style="padding:0.3rem 0.5rem; font-size:0.85rem; width:130px;">
+            <option value="Todos" {% if filtro_anio == 'Todos' %}selected{% endif %}>Todos</option>
+            {% for a_opt in anios_disponibles %}
+            <option value="{{ a_opt }}" {% if filtro_anio == a_opt %}selected{% endif %}>{{ a_opt }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        {% endif %}
         <div>
           <label class="form-label-pro" style="font-size:0.75rem;">Buscar Docente</label>
-          <input type="text" name="docente" value="{{ filtro_docente }}" class="form-control-pro" placeholder="Nombre..." style="padding:0.3rem 0.5rem; font-size:0.85rem; width:200px;">
+          <input type="text" name="docente" value="{{ filtro_docente }}" class="form-control-pro" placeholder="Nombre..." style="padding:0.3rem 0.5rem; font-size:0.85rem; width:190px;">
         </div>
         <button type="submit" class="btn-primary-pro" style="padding:0.35rem 1rem; font-size:0.85rem; margin-top:0;">Aplicar</button>
+        {% if filtro_estado != 'Todos' or filtro_docente or filtro_carrera != 'Todas' or (filtro_anio and filtro_anio != 'Todos') %}
+        <a href="{{ url_for('panel_admin') }}" class="btn btn-light btn-sm" style="padding:0.38rem 0.8rem; font-size:0.8rem; font-weight:600;">Limpiar</a>
+        {% endif %}
       </form>
     </div>
 
@@ -184,6 +205,11 @@
                 <div class="d-flex align-items-center flex-wrap gap-2">
                   <span class="badge bg-light text-dark border p-2" style="font-weight: 600;"><i class="bi bi-award me-1"></i>{{ docente.total_docs }} Certificados</span>
                   <span class="badge bg-light text-dark border p-2" style="font-weight: 600;"><i class="bi bi-journal-bookmark me-1"></i>{{ docente.clases|length }} Carga Académica</span>
+                  {% if docente.cumplimiento_promedio is not none %}
+                  <span class="badge p-2" style="font-weight: 700; {% if docente.cumplimiento_promedio >= 80 %}background:#DCFCE7; color:#166534; border:1px solid #86EFAC;{% elif docente.cumplimiento_promedio >= 40 %}background:#FEF3C7; color:#92400E; border:1px solid #FDE68A;{% else %}background:#FEE2E2; color:#991B1B; border:1px solid #FCA5A5;{% endif %}" title="Porcentaje promedio de evidencias obligatorias cubiertas en su Carga Académica">
+                    <i class="bi bi-graph-up-arrow me-1"></i>{{ docente.cumplimiento_promedio }}% Avance
+                  </span>
+                  {% endif %}
                   {% if docente.pendientes > 0 %}
                   <span class="badge bg-danger p-2" style="font-weight: 600; display:inline-flex; align-items:center; gap:0.3rem;"><i class="bi bi-bell-fill"></i>{{ docente.pendientes }} Nuevos</span>
                   {% endif %}
@@ -277,6 +303,17 @@
                           <div><i class="bi bi-calendar3 me-1"></i>{{ clase.periodo }}</div>
                           {% if clase.codigo %}<div><i class="bi bi-hash me-1"></i>{{ clase.codigo }}</div>{% endif %}
                           {% if clase.modalidad %}<div><i class="bi bi-laptop me-1"></i>{{ clase.modalidad }}</div>{% endif %}
+                        </div>
+                        <div class="mb-2">
+                          {% set pct_c = clase.cumplimiento_pct|default(0) %}
+                          {% set col_p = '#22C55E' if pct_c >= 80 else ('#F59E0B' if pct_c >= 40 else '#EF4444') %}
+                          <div class="d-flex justify-content-between align-items-center mb-1" style="font-size:.72rem;">
+                            <span style="color:#64748B; font-weight:600;">Cumplimiento ({{ clase.tipos_completados|default(0) }}/{{ clase.total_tipos_clase|default(12) }})</span>
+                            <strong style="color: {{ col_p }};">{{ pct_c }}%</strong>
+                          </div>
+                          <div class="progress" style="height:6px; border-radius:4px; background:#F1F5F9;">
+                            <div class="progress-bar" role="progressbar" style="width: {{ pct_c }}%; background-color: {{ col_p }}; border-radius:4px;"></div>
+                          </div>
                         </div>
                         <div class="d-flex gap-2 flex-wrap">
                           <span class="badge bg-primary bg-opacity-10 text-primary border border-primary" style="font-size:.7rem;">
